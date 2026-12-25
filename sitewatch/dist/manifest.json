@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SiteWatch",
   "version": "0.1.0",
-  "description": "Local domain monitor. storage: save data; activeTab: identify current domain; optional tabs: consented visit tracking.",
+  "description": "Domain monitor: optional local visit collection; confirmed domains only are sent to the local demo backend.",
   "permissions": [
     "storage",
     "activeTab"
@@ -33,5 +33,8 @@
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self';"
-  }
+  },
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ]
 }
