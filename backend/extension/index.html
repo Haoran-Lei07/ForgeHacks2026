@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-CA">
+  <meta charset="utf-8" /><title>ForgeHacks · Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      max-width: 850px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      overflow-wrap: anywhere;
+      background: #f5f7fa;
+      color: #162f42;
+      font: 16px/1.65 system-ui;
+    }
+    section {
+      margin: 1rem 0;
+      background: white;
+      border: 1px solid #dce2e7;
+      border-radius: 16px;
+      padding: 1.4rem;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      padding: 0.35rem 0.8rem;
+      border: 1px solid #94abb8;
+      background: white;
+      border-radius: 8px;
+      margin: 4px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: teal;
+    }
+    strong,
+    small {
+      color: #00726d;
+    }
+    h2 {
+      margin: 0 0 0.5rem;
+    }
+    .primary {
+      background: #08675e;
+      color: white;
+    }
+    article {
+      border-top: 1px solid #ddd;
+      padding: 0.8rem 0;
+    }
+  </style>
+  <strong>FORGEHACKS / DEMO · Simulated incidents and reports</strong>
+  <h1>
+    My services
+    <select id="user" aria-label="Demo user">
+      <option>demo-a</option>
+      <option>demo-b</option>
+    </select>
+  </h1>
+  <div id="notice" role="status"></div>
+  <section>
+    <h2>Watchlist</h2>
+    <input
+      id="domain"
+      aria-label="Service domain"
+      placeholder="notes.example"
+    />
+    <button id="manual">Add domain</button>
+    <div id="watched"></div>
+  </section>
+  <section>
+    <h2>Account Discovery</h2>
+    <p id="scope">
+      Try the sample history or select “Scan this browser” to request access to
+      up to 2,000 pages from the last 90 days. Local rules rank sites you may
+      have used. Your history stays on this device. Only domains you confirm go
+      to the server. Shared devices and sign-in redirects can lead to incorrect
+      suggestions.
+    </p>
+    <label
+      ><input id="hidden" type="checkbox" />Show low scores on the next
+      scan</label
+    ><br />
+    <button class="primary" id="demo">Use sample history</button>
+    <button id="scan">Scan this browser</button>
+    <button id="clear">Clear ignored sites</button>
+    <p id="coverage" role="status"></p>
+    <div id="items"></div>
+    <div id="ignored"></div>
+  </section>
+  <section>
+    <h2>Inbox <button id="refresh">Refresh</button></h2>
+    <div id="inbox"></div>
+  </section>
+  <section>
+    <h2>How monitoring works</h2>
+    <p>
+      Two fictional notices mention Notes Example. Only a confirmed service
+      match can go to the risk agent for a subscriber.
+    </p>
+    <div id="decisions"></div>
+  </section>
+  <script src="page.js"></script>
+</html>

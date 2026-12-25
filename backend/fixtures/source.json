@@ -1,0 +1,4 @@
+[
+ {"Name":"NotesDemo","Title":"Notes Example","Domain":"notes.example","Description":"<p>Some Notes Example support requests exposed email addresses.</p>","DataClasses":["Email addresses"],"IsVerified":true,"IsFabricated":false,"IsSpamList":false},
+ {"Name":"ParentDemo","Title":"Example Holdings","Domain":"","Description":"The parent company of Notes Example disclosed an incident. Product scope unknown.","DataClasses":[],"IsVerified":true,"IsFabricated":false,"IsSpamList":false}
+]
