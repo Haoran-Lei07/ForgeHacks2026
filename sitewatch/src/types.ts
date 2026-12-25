@@ -1,4 +1,4 @@
-import type { Alert, Check, Origin } from './services/forgeClient'
+import type { Monitoring, Alert, Check, Origin } from './services/forgeClient'
 
 export type Status = 'No known issues' | 'Needs attention' | 'At risk' | 'Not checked yet' | 'Monitoring'
 export type Severity = 'Critical' | 'High' | 'Medium' | 'Low' | 'Unknown'
@@ -15,6 +15,7 @@ export interface Site {
   hasAccount: boolean
   addedAt: string
   visitHistory: string[]
+  signalDays?: Partial<Record<"settings"|"personal"|"login",number[]>>
 }
 export interface Incident {
   id: string
@@ -31,6 +32,7 @@ export interface Incident {
   sources?: Alert['sources']
   feedback?: Alert['status']
   backendDemo?: boolean
+  engine?: string
   title?: string
 }
 export interface Settings {
@@ -46,8 +48,9 @@ export interface Settings {
 export type DemoUser = 'demo-a' | 'demo-b'
 export interface BackendState {
   user: DemoUser
+  monitoring?: Monitoring
   aliases: Record<string, string>
-  sourceHealth: 'ok' | 'failed' | 'stale' | 'unavailable'
+  sourceHealth: 'ok' | 'failed' | 'partial' | 'stale' | 'unavailable'
   lastSuccess: string | null
   error: string | null
   checks: Record<string, Check | null>

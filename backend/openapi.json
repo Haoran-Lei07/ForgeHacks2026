@@ -5,6 +5,73 @@
     "version": "1.0"
   },
   "paths": {
+    "/v1/notifications": {
+      "get": {
+        "summary": "Preferences",
+        "operationId": "preferences_v1_notifications_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Set Preferences",
+        "operationId": "set_preferences_v1_notifications_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "minimum",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "off",
+                "medium",
+                "high",
+                "critical"
+              ],
+              "type": "string",
+              "title": "Minimum"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/services/aliases": {
       "get": {
         "summary": "Aliases",
@@ -152,6 +219,66 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/checks": {
+      "post": {
+        "summary": "Scan",
+        "operationId": "scan_v1_checks_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "retry_failed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Retry Failed"
+            }
+          },
+          {
+            "name": "watch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Watch Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -338,7 +465,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Report"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Report"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Failure"
+                  }
+                ],
+                "title": "Report"
               }
             }
           },
@@ -421,6 +556,10 @@
     "schemas": {
       "Alert": {
         "properties": {
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -469,6 +608,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "engine",
           "id",
           "watch_id",
           "created_at",
@@ -565,6 +705,7 @@
             "enum": [
               "ok",
               "failed",
+              "partial",
               "stale",
               "unavailable"
             ],
@@ -609,6 +750,10 @@
           "held_reports": {
             "type": "integer",
             "title": "Held Reports"
+          },
+          "failed_reports": {
+            "type": "integer",
+            "title": "Failed Reports"
           }
         },
         "additionalProperties": false,
@@ -620,7 +765,8 @@
           "status",
           "matched_count",
           "pending_reports",
-          "held_reports"
+          "held_reports",
+          "failed_reports"
         ],
         "title": "Check"
       },
@@ -650,6 +796,176 @@
           "evidence_ids"
         ],
         "title": "Claim"
+      },
+      "Decision": {
+        "properties": {
+          "watch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Watch Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "engine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engine"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback"
+          },
+          "detected": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Detected"
+          },
+          "matched": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Matched"
+          },
+          "reviewed": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed"
+          },
+          "queued": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queued"
+          },
+          "started": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started"
+          },
+          "finished": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished"
+          },
+          "delivered": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "watch_id",
+          "title",
+          "revision",
+          "state",
+          "method",
+          "reason",
+          "quote",
+          "source",
+          "engine",
+          "error",
+          "feedback",
+          "detected",
+          "matched",
+          "reviewed",
+          "queued",
+          "started",
+          "finished",
+          "delivered"
+        ],
+        "title": "Decision"
       },
       "Evidence": {
         "properties": {
@@ -693,6 +1009,33 @@
           "retrieved_at"
         ],
         "title": "Evidence"
+      },
+      "Failure": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "error_code": {
+            "type": "string",
+            "enum": [
+              "configuration_error",
+              "provider_busy",
+              "model_error",
+              "interrupted",
+              "daily_limit"
+            ],
+            "title": "Error Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "job_id",
+          "error_code"
+        ],
+        "title": "Failure"
       },
       "Feedback": {
         "properties": {
@@ -966,6 +1309,76 @@
         ],
         "title": "Match"
       },
+      "Monitoring": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "classifier": {
+            "type": "string",
+            "title": "Classifier"
+          },
+          "scheduler": {
+            "type": "string",
+            "title": "Scheduler"
+          },
+          "risk": {
+            "type": "string",
+            "title": "Risk"
+          },
+          "last_beat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Beat"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/Decision"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "held": {
+            "type": "integer",
+            "title": "Held"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "engine",
+          "classifier",
+          "scheduler",
+          "risk",
+          "last_beat",
+          "decisions",
+          "truncated",
+          "pending",
+          "held",
+          "failed"
+        ],
+        "title": "Monitoring"
+      },
       "Receipt": {
         "properties": {
           "job_id": {
@@ -1205,6 +1618,7 @@
             "enum": [
               "ok",
               "failed",
+              "partial",
               "stale",
               "unavailable"
             ],
@@ -1222,6 +1636,9 @@
             ],
             "title": "Last Success At"
           },
+          "monitoring": {
+            "$ref": "#/components/schemas/Monitoring"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/Watch"
@@ -1235,6 +1652,7 @@
         "required": [
           "source_health",
           "last_success_at",
+          "monitoring",
           "items"
         ],
         "title": "WatchList"

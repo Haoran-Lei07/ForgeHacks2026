@@ -14,28 +14,25 @@ def main():
         sys.exit("Use a clean demo environment with DATABASE_URL unset")
     root = Path(__file__).resolve().parent
     os.chdir(root)
+    from forge.runtime import probe, run
+
     from forge.db import migrate
-    from forge.jobs import dispatch, reconcile
+    from forge.jobs import engine
     from forge.source import sync
 
     if not os.getenv("FORGE_LOCAL_DSN"):
         subprocess.run([sys.executable, "local_pg.py", "start"], check=True)
+    print("Risk analysis:", engine(), flush=True)
+    if probe() not in ("mock", "connected"):
+        sys.exit(
+            "Agent C is unavailable or misconfigured. Start it first or choose explicit mock mode."
+        )
     migrate()
     if not sync():
         sys.exit("Demo sync failed. Check source_runs.error_code.")
     stop = Event()
 
-    def worker():
-        tick = 0
-        while not stop.wait(2):
-            tick += 1
-            if tick % 1800 == 0:
-                sync()
-            elif tick % 30 == 0:
-                reconcile()
-            dispatch()
-
-    thread = Thread(target=worker, daemon=True)
+    thread = Thread(target=run, args=(stop, False), daemon=True)
     thread.start()
     try:
         print("Demo | http://127.0.0.1:8000/ | Keep this window open. Ctrl+C to stop.")

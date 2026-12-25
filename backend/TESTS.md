@@ -1,4 +1,6 @@
-# Verification record
+# Earlier backend verification record
+
+For the integrated suite and current commands see the [project README](../README.md).
 
 The backend passed **28 Python tests** and **10 TypeScript tests**. Ruff, the TypeScript build and both browser flows passed on Windows x64 with Python 3.13, PostgreSQL 17.12, Node 24.24 and fresh headless Edge profiles. Starlette emitted a deprecation warning about TestClient with httpx. The pinned environment still passes.
 

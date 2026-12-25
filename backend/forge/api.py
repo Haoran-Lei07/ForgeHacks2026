@@ -1,4 +1,5 @@
 import os
+from typing import Literal
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
@@ -16,11 +17,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 
+from . import mail
+from .activity import snapshot
 from .auth import service, user
 from .contracts import (
     Batch,
     BatchResult,
     Check,
+    Failure,
     Feedback,
     FeedbackResult,
     Inbox,
@@ -30,7 +34,7 @@ from .contracts import (
 )
 from .db import LOCAL, db, digest, health
 from .domains import normalize
-from .jobs import receive, reconcile
+from .jobs import engine, failure, receive, reconcile
 
 app = FastAPI(title="ForgeHacks B", version="1.0")
 if os.getenv("UI_ORIGIN"):
@@ -70,6 +74,38 @@ async def validation(request, exc):
     return JSONResponse({"detail": "invalid_request"}, 422)
 
 
+@app.get("/v1/notifications")
+def preferences(uid=Depends(user)):
+    with db() as c:
+        row = c.execute(
+            "SELECT minimum FROM mail_settings WHERE user_id=%s", (uid,)
+        ).fetchone()
+    return {"available": mail.available(), "minimum": row["minimum"] if row else "off"}
+
+
+@app.post("/v1/notifications")
+def set_preferences(
+    minimum: Literal["off", "medium", "high", "critical"], uid=Depends(user)
+):
+    with db() as c:
+        if minimum == "off":
+            c.execute("DELETE FROM mail_settings WHERE user_id=%s", (uid,))
+        else:
+            if not mail.available():
+                raise HTTPException(503)
+            if not c.execute(
+                "SELECT id FROM auth.users WHERE id=%s AND email_confirmed_at IS NOT NULL AND email IS NOT NULL",
+                (uid,),
+            ).fetchone():
+                raise HTTPException(403)
+            c.execute(
+                """INSERT INTO mail_settings(user_id,minimum) VALUES(%s,%s)
+            ON CONFLICT(user_id) DO UPDATE SET minimum=excluded.minimum,enabled_at=now()""",
+                (uid, minimum),
+            )
+    return {"minimum": minimum}
+
+
 @app.get("/v1/services/aliases", response_model=dict[str, str])
 def aliases(uid=Depends(user)):
     with db() as c:
@@ -90,6 +126,7 @@ def watches(uid=Depends(user)):
         JOIN services s ON s.id=w.service_id WHERE w.user_id=%s ORDER BY created_at,w.id""",
                 (uid,),
             ).fetchall(),
+            monitoring=snapshot(c, uid),
             **health(c),
         )
 
@@ -130,7 +167,7 @@ def batch(
             "SELECT * FROM checks WHERE user_id=%s AND request_key=%s", (uid, key)
         ).fetchone()
         if prev:
-            if prev["request_digest"] != fingerprint:
+            if prev["response_json"] is None or prev["request_digest"] != fingerprint:
                 raise HTTPException(409)
             return JSONResponse(prev["response_json"], prev["http_code"])
         if (
@@ -219,6 +256,47 @@ def remove(id: UUID, uid=Depends(user)):
     return Response(status_code=204)
 
 
+@app.post("/v1/checks", status_code=202)
+def scan(
+    bg: BackgroundTasks,
+    retry_failed: bool = False,
+    watch_id: UUID | None = None,
+    uid=Depends(user),
+):
+    from .source import refresh
+
+    with db() as c:
+        lock(c, uid)
+        if c.execute(
+            "SELECT id FROM checks WHERE user_id=%s AND manual AND created_at>now()-interval '30 seconds'",
+            (uid,),
+        ).fetchone():
+            raise HTTPException(429)
+        check_id = uuid4()
+        c.execute(
+            "INSERT INTO checks(id,user_id,manual) VALUES(%s,%s,true)", (check_id, uid)
+        )
+        n = c.execute(
+            """INSERT INTO check_items SELECT %s,id FROM watchlist
+            WHERE user_id=%s AND (%s::uuid IS NULL OR id=%s)""",
+            (check_id, uid, watch_id, watch_id),
+        ).rowcount
+        if not n:
+            raise HTTPException(404)
+        if retry_failed:
+            c.execute("SELECT pg_advisory_xact_lock(92175)")
+            c.execute(
+                """UPDATE analysis_jobs SET state='obsolete' WHERE id IN (
+              SELECT j.id FROM analysis_jobs j JOIN matches m ON m.id=j.match_id
+              JOIN watchlist w ON w.service_id=m.service_id JOIN check_items ci ON ci.watch_id=w.id
+              WHERE ci.check_id=%s AND j.state='failed' AND j.engine=%s
+              ORDER BY j.queued_at LIMIT 3)""",
+                (check_id, engine()),
+            )
+    bg.add_task(refresh)
+    return {"check_id": check_id, "watch_count": n}
+
+
 @app.get("/v1/checks/{id}", response_model=Check)
 def check(id: UUID, uid=Depends(user)):
     with db() as c:
@@ -230,13 +308,13 @@ def check(id: UUID, uid=Depends(user)):
         counts = c.execute(
             """SELECT count(*) matched_count,
         count(*) FILTER(WHERE j.state IN ('processing','queued') OR j.state IS NULL) pending_reports,
-        count(*) FILTER(WHERE j.state IN ('failed','held')) held_reports
+        count(*) FILTER(WHERE j.state='held') held_reports, count(*) FILTER(WHERE j.state='failed') failed_reports
         FROM check_items ci JOIN watchlist w ON w.id=ci.watch_id
         JOIN matches m ON m.service_id=w.service_id AND m.decision='confirmed'
         JOIN incidents i ON i.id=m.incident_id AND i.revision=m.revision AND i.state='active'
-        LEFT JOIN analysis_jobs j ON j.match_id=m.id
-        WHERE ci.check_id=%s AND w.user_id=%s AND i.published_at BETWEEN w.created_at-interval '90 days' AND w.created_at""",
-            (id, uid),
+        LEFT JOIN analysis_jobs j ON j.match_id=m.id AND j.engine=%s AND j.state<>'obsolete'
+        WHERE ci.check_id=%s AND w.user_id=%s AND i.published_at>=w.created_at-interval '90 days' AND (i.published_at<=w.created_at OR EXISTS(SELECT FROM checks WHERE id=ci.check_id AND manual))""",
+            (engine(), id, uid),
         ).fetchone()
         return row | counts | health(c)
 
@@ -247,13 +325,13 @@ def inbox(
 ):
     with db() as c:
         rows = c.execute(
-            """SELECT a.id,a.status,a.created_at,a.watch_id,j.report_json report,
+            """SELECT a.id,a.status,a.created_at,a.watch_id,j.engine,j.report_json report,
         j.payload_json->'incident' incident,j.payload_json->'evidence' sources,j.payload_json->'service' service,
         j.payload_json->'demo' demo FROM alerts a JOIN watchlist w ON w.id=a.watch_id
-        JOIN analysis_jobs j ON j.id=a.job_id WHERE w.user_id=%s
+        JOIN analysis_jobs j ON j.id=a.job_id WHERE w.user_id=%s AND j.state='completed' AND j.engine=%s
         AND (%s::uuid IS NULL OR (a.created_at,a.id)<(SELECT b.created_at,b.id FROM alerts b JOIN watchlist v ON v.id=b.watch_id WHERE b.id=%s AND v.user_id=%s))
         ORDER BY a.created_at DESC,a.id DESC LIMIT %s""",
-            (uid, cursor, cursor, uid, limit + 1),
+            (uid, engine(), cursor, cursor, uid, limit + 1),
         ).fetchall()
         return {
             "items": rows[:limit],
@@ -265,8 +343,8 @@ def inbox(
 def feedback(id: UUID, body: Feedback, uid=Depends(user)):
     with db() as c:
         row = c.execute(
-            """UPDATE alerts a SET status=%s FROM watchlist w WHERE w.id=a.watch_id AND a.id=%s AND w.user_id=%s RETURNING a.id,a.status""",
-            (body.status, id, uid),
+            """UPDATE alerts a SET status=%s FROM watchlist w,analysis_jobs j WHERE w.id=a.watch_id AND a.id=%s AND w.user_id=%s AND j.id=a.job_id AND j.state='completed' AND j.engine=%s RETURNING a.id,a.status""",
+            (body.status, id, uid, engine()),
         ).fetchone()
         if not row:
             raise HTTPException(404)
@@ -278,7 +356,11 @@ def feedback(id: UUID, body: Feedback, uid=Depends(user)):
     dependencies=[Depends(service)],
     response_model=Receipt,
 )
-def callback(report: Report):
+def callback(report: Report | Failure):
+    if isinstance(report, Failure):
+        if not failure(report.job_id, report.error_code):
+            raise HTTPException(409)
+        return {"job_id": report.job_id, "accepted": True}
     code = receive(report)
     if code != 200:
         raise HTTPException(code)
@@ -318,4 +400,6 @@ if LOCAL:
 
     @app.post("/internal/v1/analysis-jobs", dependencies=[Depends(service)])
     def mock_endpoint(job: Job) -> Report:
+        if engine() != "mock/v2":
+            raise HTTPException(403)
         return simulate(job)

@@ -14,13 +14,15 @@ from .db import LOCAL, SOURCE, db
 
 
 def model_mode():
-    if LOCAL:
+    if LOCAL and (
+        os.getenv("FORGE_REVIEW_DEMO") != "1" or os.getenv("FORGE_ENGINE") != "demo"
+    ):
         return "rules_only"
     if os.getenv("FORGE_MONITOR_PROVIDER") == "openai":
         try:
-            return "openai" if terra.configured_key() else "rules_only"
+            return "openai" if terra.configured_key() else "configuration_error"
         except (OSError, UnicodeError):
-            return "rules_only"
+            return "configuration_error"
     return (
         "restricted_model"
         if os.getenv("MATCH_URL", "").startswith("https://")
@@ -46,7 +48,7 @@ def predict(payload):
     return r.json()
 
 
-def assess(evidence, candidates, model):
+def assess(evidence, candidates, model, accepted_quotes=None):
     # Structured confirmation is exclusively performed by SQL.
     candidates = candidates[:5]
     reasons = {p["id"]: "ambiguous_product" for p in candidates}
@@ -79,8 +81,12 @@ def assess(evidence, candidates, model):
                 + re.escape(chosen["name"])
                 + r"\s+(?:is|was|were|are)\s+(?:not affected|unaffected)\b"
             )
-            if re.search(pattern, fragment, re.IGNORECASE):
+            if fragment.strip() == evidence["excerpt"].strip() and re.fullmatch(
+                pattern + r"\.?", fragment.strip(), re.IGNORECASE
+            ):
                 reasons[chosen["id"]] = "explicit_exclusion"
+        if accepted_quotes is not None and reasons[chosen["id"]] != "ambiguous_product":
+            accepted_quotes.append(fragment)
     except (
         TypeError,
         ValueError,
@@ -118,17 +124,18 @@ def review_pending(model, limit=5):
         with db() as c:
             row = c.execute(
                 """SELECT m.id, m.revision, s.id::text sid,s.display_name,
-                e.id::text eid,e.excerpt,e.source
+                e.id::text eid,e.excerpt,e.source,i.title
                 FROM matches m JOIN services s ON s.id=m.service_id
                 JOIN incidents i ON i.id=m.incident_id AND i.revision=m.revision
                 JOIN evidence e ON e.id=m.evidence_ids[1] AND e.incident_id=i.id AND e.digest=i.digest
                 WHERE m.decision='review' AND m.method='candidate' AND i.state='active'
                   AND s.coverage='mapped' AND e.observed_domain IS NULL AND e.source=%s
                   AND (%s=false OR (e.external_id='ParentDemo' AND s.canonical_domain='notes.example'))
-                  AND strpos(lower(e.excerpt),lower(s.display_name))>0
+                  AND (%s OR EXISTS(SELECT FROM watchlist w WHERE w.service_id=s.id
+                    AND i.published_at>=w.created_at-interval '90 days'))
                   AND m.review_attempts<3 AND m.review_after<=now()
                 ORDER BY i.published_at DESC,m.id LIMIT 1 FOR UPDATE OF m SKIP LOCKED""",
-                (SOURCE, LOCAL),
+                (SOURCE, LOCAL, LOCAL),
             ).fetchone()
             if not row:
                 break
@@ -143,18 +150,22 @@ def review_pending(model, limit=5):
             "excerpt": row["excerpt"],
             "source": row["source"],
         }
+        if row["display_name"].casefold() not in evidence["excerpt"].casefold():
+            evidence["excerpt"] = row["title"] + " — " + evidence["excerpt"]
         candidates = [{"id": row["sid"], "name": row["display_name"]}]
-        reason = assess(evidence, candidates, model)[row["sid"]]
+        quotes = []
+        reason = assess(evidence, candidates, model, quotes)[row["sid"]]
         accepted = reason != "ambiguous_product"
         with db() as c:
             changed = c.execute(
-                """UPDATE matches m SET method=%s,decision=%s,reason_code=%s
+                """UPDATE matches m SET method=%s,decision=%s,reason_code=%s,reviewed_at=now(),quote=%s
               FROM incidents i WHERE m.id=%s AND m.incident_id=i.id AND m.revision=i.revision
               AND i.state='active' AND m.method='candidate' AND m.review_attempts=%s""",
                 (
                     "model_review" if accepted else "candidate",
                     "unrelated" if reason == "explicit_exclusion" else "review",
                     reason,
+                    quotes[0] if quotes else None,
                     row["id"],
                     lease,
                 ),

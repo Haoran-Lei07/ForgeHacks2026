@@ -27,7 +27,7 @@ def dsn():
     url = os.getenv("FORGE_LOCAL_DSN")
     if not url:
         password = (ROOT / ".local/password").read_text().strip()
-        url = f"postgresql://postgres:{password}@127.0.0.1:55439/forge_{MODE}"
+        url = f"postgresql://postgres:{password}@127.0.0.1:{int(os.getenv('FORGE_PG_PORT', '55439'))}/forge_{MODE}"
     info = conninfo_to_dict(url)
     if (
         info.get("host") != "127.0.0.1"
@@ -68,16 +68,17 @@ def migrate(reset=False):
                 c.execute(
                     (ROOT / "migrations" / f"{file}.sql").read_text(encoding="utf8")
                 )
-        c.execute((ROOT / "migrations/002.sql").read_text(encoding="utf8"))
+        for file in ("002", "003"):
+            c.execute((ROOT / f"migrations/{file}.sql").read_text(encoding="utf8"))
 
 
 def health(c):
     return c.execute(
         """WITH runs AS (
-    SELECT max(finished_at) FILTER (WHERE status='ok') last_success_at,
+    SELECT max(finished_at) FILTER (WHERE status IN ('ok','partial')) last_success_at,
     (array_agg(status ORDER BY started_at DESC))[1] latest FROM source_runs WHERE source=%s)
     SELECT last_success_at,CASE WHEN last_success_at IS NULL THEN 'unavailable'
     WHEN last_success_at < now()-interval '2 hours' THEN 'stale'
-    WHEN latest='failed' THEN 'failed' ELSE 'ok' END source_health FROM runs""",
+    WHEN latest IN ('failed','partial') THEN latest ELSE 'ok' END source_health FROM runs""",
         (SOURCE,),
     ).fetchone()

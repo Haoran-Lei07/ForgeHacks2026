@@ -13,6 +13,30 @@ MODEL = "gpt-5.4-mini"
 ENDPOINT = "https://api.openai.com/v1/chat/completions"
 
 
+class ProviderError(RuntimeError):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f"Model request failed (HTTP {status}). Check access and setup.")
+
+
+def responses_body(history, tools, finishing):
+    inputs = []
+    for msg in history:
+        role = msg["role"]
+        if role in ("system", "user"):
+            inputs.append(dict(role=role, content=msg["content"]))
+        elif role=="assistant":
+            for call in msg["tool_calls"]:
+                inputs.append(dict(type="function_call", call_id=call["id"], **call["function"]))
+        elif role=="tool":
+            inputs.append(dict(type="function_call_output", call_id=msg["tool_call_id"], output=msg["content"]))
+        else:
+            raise ValueError("Unexpected tool history")
+    return dict(model=MODEL, input=inputs, tools=[dict(type="function", **t["function"]) for t in tools],
+                store=False, reasoning={"effort":"none"}, tool_choice="required",
+                parallel_tool_calls=False, max_output_tokens=2048 if finishing else 350)
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -59,7 +83,7 @@ def choose_action(mode, history, tools, step):
     body = {"messages": history, "tools": tools}
     if mode == "openai":
         url = ENDPOINT
-        key = os.getenv("OPENAI_API_KEY")
+        key = os.getenv("RISK_AGENT_API_KEY") or os.getenv("OPENAI_API_KEY")
         if not key:
             raise ValueError("Missing OPENAI_API_KEY")
         headers["Authorization"] = "Bearer " + key
@@ -71,12 +95,16 @@ def choose_action(mode, history, tools, step):
         body.update(model="qwen3:4b", temperature=0)
     else:
         raise ValueError("Unknown model mode")
+    responses = mode == "openai" and os.getenv("RISK_API")=="responses"
+    if responses:
+        url = "https://api.openai.com/v1/responses"
+        body = responses_body(history, tools, finishing)
     request = Request(url, data=json.dumps(body).encode(), headers=headers)
     try:
         with urlopen(request, timeout=120) as response:
             data = json.load(response)
     except HTTPError as exc:
-        raise RuntimeError(f"Model request failed (HTTP {exc.code}). Check access and setup.") from None
+        raise ProviderError(exc.code) from None
     if not isinstance(data, dict):
         raise RuntimeError("Invalid model response")
     if mode == "openai":
@@ -86,6 +114,14 @@ def choose_action(mode, history, tools, step):
             raise RuntimeError("Missing or unexpected model in OpenAI response")
         if _observed.get() is not None:
             _observed.get().append(name)
+    if responses:
+        if data.get("status")!="completed":
+            raise RuntimeError("Incomplete response")
+        calls=[item for item in data["output"] if item.get("type")=="function_call"]
+        if len(calls)!=1:
+            return None
+        call=calls[0]
+        return dict(type="function",id=call["call_id"],function=dict(name=call["name"],arguments=call["arguments"]))
     choices = data.get('choices')
     if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], dict):
         return None

@@ -17,7 +17,7 @@ USERS = {
 
 
 def service_secret():
-    key = "demo-c" if LOCAL else os.environ.get("C_TOKEN", "")
+    key = os.getenv("C_TOKEN", "demo-c") if LOCAL else os.environ.get("C_TOKEN", "")
     if not LOCAL and len(key) < 32:
         raise RuntimeError("C_TOKEN required")
     return key

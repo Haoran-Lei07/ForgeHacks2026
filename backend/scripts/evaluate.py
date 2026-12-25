@@ -2,6 +2,8 @@
 
 import argparse
 import json
+from datetime import UTC, datetime
+from pathlib import Path
 from time import perf_counter
 
 from psycopg import sql
@@ -30,6 +32,9 @@ def score(labels, predictions):
         "true_positive": correct,
         "false_positive": len(predictions) - correct,
         "missed": sum(labels.values()) - correct,
+        "false_positive_rate": round(
+            (len(predictions) - correct) / max(1, len(labels) - sum(labels.values())), 3
+        ),
         "precision": round(correct / len(predictions), 3) if predictions else None,
         "recall": round(correct / sum(labels.values()), 3)
         if any(labels.values())
@@ -118,7 +123,56 @@ def evaluate(live=False):
         }
 
 
+def benchmark(model):
+    """Grade exclusions separately. Detection is gated by domain evidence."""
+    from forge.monitoring import assess
+    from forge.terra import MODEL
+
+    result = evaluate()
+    calls = excluded = unsafe = validated = 0
+    start = perf_counter()
+    for name, domain, text, positive in CASES:
+        if domain:
+            continue
+        evidence = {"id": name, "excerpt": text, "source": "demo_fixture"}
+        decision = assess(evidence, [{"id": "s", "name": "Notes Example"}], model)["s"]
+        calls += 1
+        validated += decision != "ambiguous_product"
+        excluded += decision == "explicit_exclusion"
+        unsafe += decision == "explicit_exclusion" and (positive or name != "excluded")
+    return {
+        "measured": datetime.now(UTC).date().isoformat(),
+        "model": MODEL,
+        "cases": len(CASES),
+        "exact": result["exact_only"],
+        "with_aliases": result["monitoring"],
+        "model_calls": calls,
+        "validated": validated,
+        "excluded": excluded,
+        "wrong_exclusions": unsafe,
+        "mean_ms": round(1000 * (perf_counter() - start) / calls),
+    }
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--live-hibp", action="store_true")
-    print(json.dumps(evaluate(parser.parse_args().live_hibp), indent=2))
+    parser.add_argument(
+        "--publish-benchmark",
+        action="store_true",
+        help="Makes four paid fictional reviews, then writes the local dashboard snapshot.",
+    )
+    args = parser.parse_args()
+    if args.publish_benchmark:
+        from forge.terra import configured_key, predict
+
+        if args.live_hibp or not configured_key():
+            parser.error("Use a monitoring credential and only fictional cases")
+        results = benchmark(predict)
+        print(json.dumps(results, indent=2))
+        if not results["validated"] or results["wrong_exclusions"]:
+            raise SystemExit("Review failed. Snapshot unchanged.")
+        path = Path(__file__).resolve().parents[2] / "sitewatch/src/evaluation.json"
+        path.write_text(json.dumps(results, indent=2) + "\n", encoding="utf8")
+    else:
+        print(json.dumps(evaluate(args.live_hibp), indent=2))

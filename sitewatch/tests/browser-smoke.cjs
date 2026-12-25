@@ -3,7 +3,7 @@ const assert=require('node:assert/strict')
 const origin = process.env.SITEWATCH_UI_ORIGIN || 'http://localhost:5173'
 if(process.env.SITEWATCH_LIVE_TEST!=='1'){console.error('Only run against a fresh disposable demo backend. Set SITEWATCH_LIVE_TEST=1 to opt in.');process.exit(1)}
 ;(async()=>{
- const browser=await chromium.launch({headless:true,...(process.env.SITEWATCH_CHROMIUM_PATH?{executablePath:process.env.SITEWATCH_CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote']}:{})})
+ const browser=await chromium.launch({headless:true,...(process.env.SITEWATCH_CHROMIUM_PATH?{executablePath:process.env.SITEWATCH_CHROMIUM_PATH}:{})})
  let page
  try{
  const seed=await fetch('http://127.0.0.1:8000/v1/watchlist',{headers:{Authorization:'Bearer demo-a'}})
@@ -28,6 +28,11 @@ if(process.env.SITEWATCH_LIVE_TEST!=='1'){console.error('Only run against a fres
  await page.getByRole('heading',{name:'Overview',exact:true}).waitFor()
  await page.getByText('Local backend demo · demo-a').waitFor()
  console.log('PASS onboarding, identity and backend connection')
+ await page.getByRole('heading',{name:'Monitoring timeline'}).waitFor()
+ await page.getByRole('button',{name:'Check now',exact:true}).click()
+ await page.getByText(/Check requested/).waitFor()
+ assert(requests.some(r=>r.method==='POST'&&r.url.includes('/v1/checks')))
+ console.log('PASS status, timeline and manual check')
  await page.getByRole('link',{name:'Sites',exact:true}).click()
  await page.getByText('mail.example',{exact:true}).waitFor()
  await page.getByRole('button',{name:'Add site',exact:true}).click()

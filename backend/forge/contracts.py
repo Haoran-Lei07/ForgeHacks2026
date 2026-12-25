@@ -113,7 +113,7 @@ Coverage = Literal["mapped", "exact_only"]
 
 
 class Health(Strict):
-    source_health: Literal["ok", "failed", "stale", "unavailable"]
+    source_health: Literal["ok", "failed", "partial", "stale", "unavailable"]
     last_success_at: datetime | None
 
 
@@ -124,7 +124,42 @@ class Watch(Strict):
     created_at: datetime
 
 
+class Decision(Strict):
+    watch_id: UUID
+    title: str
+    revision: int
+    state: str
+    method: str
+    reason: str
+    quote: str | None
+    source: str
+    engine: str | None
+    error: str | None
+    feedback: str | None
+    detected: datetime
+    matched: datetime
+    reviewed: datetime | None
+    queued: datetime | None
+    started: datetime | None
+    finished: datetime | None
+    delivered: datetime | None
+
+
+class Monitoring(Strict):
+    engine: str
+    classifier: str
+    scheduler: str
+    risk: str
+    last_beat: datetime | None
+    decisions: list[Decision]
+    truncated: bool
+    pending: int
+    held: int
+    failed: int
+
+
 class WatchList(Health):
+    monitoring: Monitoring
     items: list[Watch]
 
 
@@ -153,9 +188,11 @@ class Check(Health):
     matched_count: int
     pending_reports: int
     held_reports: int
+    failed_reports: int
 
 
 class Alert(Strict):
+    engine: str
     id: UUID
     watch_id: UUID
     created_at: datetime
@@ -174,6 +211,17 @@ class Inbox(Strict):
 
 class FeedbackResult(Feedback):
     id: UUID
+
+
+class Failure(Strict):
+    job_id: UUID
+    error_code: Literal[
+        "configuration_error",
+        "provider_busy",
+        "model_error",
+        "interrupted",
+        "daily_limit",
+    ]
 
 
 class Receipt(Strict):

@@ -23,6 +23,36 @@ class Bridge(unittest.TestCase):
         with patch('ai.model.choose_action',side_effect=self.calls):
             self.result = analyze_incident(inputs(self.job), service_name=self.job['service']['name'])
 
+    def test_evidence_modes_and_failure(self):
+        from ai.model import ProviderError
+        public = copy.deepcopy(self.job)
+        public["demo"]=False
+        public["evidence"][0].update(source="hibp",url="https://haveibeenpwned.com/Breach/Test")
+        self.assertTrue(service.allowed(public,True))
+        self.assertFalse(service.allowed(public,False))
+        self.assertFalse(service.allowed(self.job,True))
+        self.assertEqual(service.error_code(ProviderError(401)),"configuration_error")
+        self.assertEqual(service.error_code(ProviderError(429)),"provider_busy")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(service,'DB',Path(tmp)/'test.sqlite'), \
+                patch.object(service,"work",return_value=None), patch.dict("os.environ",OPENAI_API_KEY="unused"), TestClient(service.app) as client:
+            headers = {'Authorization':service.AUTH,'Idempotency-Key':self.key}
+            url='/internal/v1/analysis-jobs'
+            self.assertEqual(client.post(url,json=self.job,headers=headers).status_code,202)
+            with patch("service.assess",side_effect=ProviderError(401)),patch("service.httpx.Client.post",side_effect=httpx.ConnectError("offline")):
+                service.process()
+            self.assertEqual(client.post(url,json=self.job,headers=headers).json(),
+                             {"job_id":self.key,"error_code":"configuration_error"})
+
+    def test_budget_survives_restarts(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp, patch.object(service,"DB",Path(tmp)/"budget.sqlite"), patch.dict("os.environ",RISK_DAILY_JOBS="1"):
+            service.initialize()
+            with service.closing(sqlite3.connect(service.DB)) as db, db:
+                self.assertTrue(service.reserve(db))
+            service.initialize()
+            with service.closing(sqlite3.connect(service.DB)) as db, db:
+                self.assertFalse(service.reserve(db))
+
     def test_verify(self):
         r,why = project(self.job,self.result)
         REPORT.validate(r)

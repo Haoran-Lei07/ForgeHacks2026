@@ -1,7 +1,7 @@
 # SiteWatch — Frontend / backend integration
 
 This directory contains the React/TypeScript MV3 extension and its compiled
-`dist/` build. The ForgeHacks Python backend is **unchanged**. The frontend
+`dist/` build. See the [integrated quick start](../README.md) for both agent modes. The frontend
 uses its documented v1 API at `http://127.0.0.1:8000`.
 
 The local backend demo uses fictional incident records and public test identities
@@ -19,6 +19,7 @@ Use the existing backend launcher or the following commands:
 
 ```powershell
 cd backend
+$env:FORGE_ENGINE = "mock"
 $env:UI_ORIGIN = "http://localhost:5173"
 .\.venv\Scripts\python.exe demo.py
 ```

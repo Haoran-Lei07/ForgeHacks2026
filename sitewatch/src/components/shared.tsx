@@ -31,7 +31,7 @@ export function AppProvider({children}:{children:ReactNode}){
  useEffect(()=>{void reload();const unsubscribe=siteWatch.subscribe(()=>void reload());const update=()=>setOffline(!navigator.onLine);window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{unsubscribe();window.removeEventListener('online',update);window.removeEventListener('offline',update)}},[reload])
  // Reschedule immediately when a new batch introduces pending work, even if
  // the current idle timer was already set for 30 seconds.
- const hasPending=Object.values(state?.backend?.checks??{}).some(c=>!c||c.status==='queued'||c.status==='running'||c.pending_reports>0)
+ const hasPending=!!state?.backend?.monitoring?.pending||Object.values(state?.backend?.checks??{}).some(c=>!c||c.status==='queued'||c.status==='running'||c.pending_reports>0)
  useEffect(()=>{
    if(!state?.backend?.user || offline)return
    let cancelled=false, timer:ReturnType<typeof setTimeout>
@@ -39,7 +39,7 @@ export function AppProvider({children}:{children:ReactNode}){
      try{
        const next=await siteWatch.refresh()
        if(cancelled)return
-       const pending=Object.values(next.backend?.checks??{}).some(c=>!c||c.status==='queued'||c.status==='running'||c.pending_reports>0)
+       const pending=!!next.backend?.monitoring?.pending||Object.values(next.backend?.checks??{}).some(c=>!c||c.status==='queued'||c.status==='running'||c.pending_reports>0)
        timer=setTimeout(sync,pending?5000:30000)
      }catch{if(!cancelled)timer=setTimeout(sync,30000)}
    }
@@ -57,13 +57,16 @@ function BackendFeedback({state}:{state:WatchState}){
  const backend=state.backend!
  const checks=Object.values(backend.checks)
  const working=checks.some(c=>!c||c.status==='queued'||c.status==='running')
- const pending=checks.reduce((sum,c)=>sum+(c?.pending_reports??0),0)
- const held=checks.reduce((sum,c)=>sum+(c?.held_reports??0),0)
+ const pending=Math.max(backend.monitoring?.pending??0,checks.reduce((sum,c)=>sum+(c?.pending_reports??0),0))
+ const held=backend.monitoring?.held??checks.reduce((sum,c)=>sum+(c?.held_reports??0),0)
+ const errors=backend.monitoring?.failed??checks.filter(c=>c?.failed_reports).length
  const failed=checks.some(c=>c?.status==='failed'||c?.status==='partial')
  return <>
  {backend.error?<div className="banner warning"><AlertCircle size={17}/><span>{backend.error} Displaying last stored results.</span></div>:
  backend.sourceHealth!=='ok'?<div className="banner warning"><AlertCircle size={17}/><span>Security source {backend.sourceHealth}. Last successful source update: {relative(backend.lastSuccess)}. Absence of alerts does not mean a site is safe.</span></div>:null}
  {(working||pending>0)&&<div className="banner muted"><LoaderCircle className="spin" size={17}/><span>{working?'Matching incidents. ':''}{pending>0?pending+' report(s) awaiting analysis. ':''}The inbox will refresh automatically while open.</span></div>}
+ {!!errors&&<div className="banner warning"><AlertTriangle size={17}/><span>{errors} technical failure(s). See the monitoring timeline before retrying.</span></div>}
+ {backend.monitoring?.scheduler && backend.monitoring.scheduler!=='running'&&<div className="banner warning">Monitoring worker unavailable. Results may be out of date.</div>}
  {(held>0||failed)&&<div className="banner warning"><AlertTriangle size={17}/><span>{held>0?held+' report(s) held for review. ':''}{failed?'A check failed or partially completed.':''}</span></div>}
  {!!backend.rejected?.length&&<div className="banner warning"><AlertCircle size={17}/><span>Rejected domains: {backend.rejected.join(', ')}</span></div>}
  </>
@@ -76,12 +79,18 @@ export function ConfirmDialog({title,description,confirmLabel='Confirm',onConfir
 }
 export function IncidentMeta({incident}:{incident:Incident}){return <div className="incident-meta"><SeverityBadge severity={incident.severity}/><span>{incident.type}</span><span className="dot-divider"/> <span>Disclosed {relative(incident.disclosedAt)}</span></div>}
 export function SourceLink({incident}:{incident:Incident}){
- function safeUrl(url:string){try{const parsed=new URL(url);return !parsed.username&&!parsed.password&&(parsed.protocol==='https:'||parsed.protocol==='http:')?parsed.href:null}catch{return null}}
+ function safeUrl(url:string){
+   try{
+     const parsed=new URL(url)
+     return !parsed.username&&!parsed.password&&parsed.origin==='https://haveibeenpwned.com'&&
+       /^\/Breach\/[^/]+$/.test(parsed.pathname)&&!parsed.search&&!parsed.hash?parsed.href:null
+   }catch{return null}
+ }
  if(incident.sources)return <div className="source-list">
-   {incident.sources.map((source,i)=>{const url=safeUrl(source.url);return <div key={source.id}><strong>Evidence {i+1} · {source.source==='hibp'?'Have I Been Pwned':'Fictional demo fixture'}</strong><p>{source.excerpt}</p>{url&&<a href={url} target="_blank" rel="noreferrer noopener" className="text-link">View source <ArrowUpRight size={14}/></a>}</div>})}
+   {incident.sources.map((source,i)=>{const url=source.source==="hibp"?safeUrl(source.url):null;return <div key={source.id}><strong>Evidence {i+1} · {source.source==='hibp'?'Have I Been Pwned':'Fictional demo fixture'}</strong><p>{source.excerpt}</p>{url&&<a href={url} target="_blank" rel="noreferrer noopener" className="text-link">View source <ArrowUpRight size={14}/></a>}</div>})}
    {incident.sources.some(s=>s.source==='hibp')&&<a className="text-link" href="https://haveibeenpwned.com/" target="_blank" rel="noreferrer noopener">Data: Have I Been Pwned (CC BY 4.0)</a>}
  </div>
  return <a href={incident.sourceLink} target="_blank" rel="noreferrer noopener" className="text-link">Illustrative source <ArrowUpRight size={14}/><span className="sr-only"> (fictional, not a live advisory)</span></a>
 }
 export function DemoNote(){const {state}=useApp();return <div className="demo-note"><Shield size={15} aria-hidden="true"/>{state?.backend?'Local backend demo · '+state.backend.user:state?.demo?'Offline demo · all incidents fictional':'Offline mode · no backend connected'}</div>}
-export function CheckButton({domain,full=false}:{domain?:string,full?:boolean}){const {run,busy,offline,state}=useApp();return <button className="btn primary" disabled={busy||offline||(!full&&!domain)} onClick={()=>run(()=>siteWatch.runCheck(domain),state?.backend?'Watchlist and inbox refreshed.':state?.demo?'Mock check completed.':'No backend connected.')}><Clock3 size={16} className={busy?'spin':''}/>{busy?'Checking…':state?.backend?(full?'Refresh monitoring':'Refresh'):full?'Check all sites':'Check now'}</button>}
+export function CheckButton({domain,full=false}:{domain?:string,full?:boolean}){const {run,busy,offline,state}=useApp();return <button className="btn primary" disabled={busy||offline||(!full&&!domain)} onClick={()=>run(()=>state?.backend?siteWatch.requestCheck(domain):siteWatch.runCheck(domain),state?.backend?'Check requested. Recent source data may be reused.':state?.demo?'Mock check completed.':'No backend connected.')}><Clock3 size={16} className={busy?'spin':''}/>{busy?'Checking…':state?.backend?(full?'Check now':'Check site'):full?'Check all sites':'Check now'}</button>}

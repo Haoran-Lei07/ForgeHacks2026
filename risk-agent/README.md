@@ -1,3 +1,5 @@
+For the integrated demo, use the [team launcher and mode guide](../README.md). The standalone examples below use Chat Completions. The launcher defaults to Responses. Only an explicitly configured live worker accepts HIBP jobs.
+
 # M7.1 · Service name disambiguation
 
 For the bundled sample run `python3 check_live.py` after the environment setup below. This uses up to two paid requests. The local check reports fields on a hold without posting to the backend. The service name is excluded only in an exact support-request subject. All original quote checks still apply. Use breach-m7.1 as the folder name.

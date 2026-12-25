@@ -182,7 +182,8 @@ def test_replay():
     changed[0]["Description"] = "New evidence"
     assert sync(lambda: changed)
     assert callback(data).status_code == 409
-    assert dispatch() == 1 and count("alerts") == 1
+    assert dispatch() == 1 and count("alerts") == 2
+    assert len(get("alerts")["items"]) == 1
     assert get("alerts")["items"][0]["incident"]["revision"] == 2
 
 
@@ -459,3 +460,188 @@ def test_labelled_evaluation_is_isolated():
     assert result["monitoring"]["missed"] == 1
     assert result["monitoring"]["false_positive"] == 0
     assert count("incidents") == before
+
+
+def test_delete_tombstone():
+    row = add("notes.example", key="late").json()["items"][0]
+    assert client.delete("/v1/watchlist/" + row["id"], headers=A).status_code == 204
+    assert add("notes.example", key="late").status_code == 409
+    assert add("notes.example", key="intentional").status_code == 202
+
+
+def test_no_mock_reuse(monkeypatch):
+    add("notes.example")
+    dispatch()
+    cached = report()
+    monkeypatch.setenv("FORGE_ENGINE", "demo")
+    assert not get("alerts")["items"]
+    reconcile()
+    assert callback(cached).status_code == 409
+    assert claim()["engine"].startswith("demo/")
+    assert get("watchlist")["monitoring"]["pending"] == 1
+    assert not get("watchlist", B)["monitoring"]["decisions"]
+
+
+def test_configuration_error_manual_retry():
+    cid = add("notes.example").json()["check_id"]
+    first = claim()
+    assert (
+        callback(
+            {"job_id": str(first["id"]), "error_code": "configuration_error"}
+        ).status_code
+        == 200
+    )
+    check = get("checks/" + cid)
+    assert check["held_reports"] == 0 and check["failed_reports"] == 1
+    assert get("watchlist")["monitoring"]["failed"] == 1
+    assert client.post("/v1/checks?retry_failed=true", headers=B).status_code == 404
+    assert client.post("/v1/checks?retry_failed=true", headers=A).status_code == 202
+    assert client.post("/v1/checks", headers=A).status_code == 429
+    assert dispatch() == 1
+    items = get("alerts")["items"]
+    assert len(items) == 1 and items[0]["report"]["job_id"] != str(first["id"])
+
+
+def test_provider_backoff():
+    add("notes.example")
+    first = claim()
+    assert (
+        callback(
+            {"job_id": str(first["id"]), "error_code": "provider_busy"}
+        ).status_code
+        == 200
+    )
+    assert not claim()
+    query("UPDATE analysis_jobs SET next_attempt_at=now() RETURNING id")
+    job = claim()
+    assert job["id"] != first["id"] and job["attempts"] == 2
+    assert str(job["id"]) == job["payload_json"]["job_id"]
+
+
+def test_source_quarantine_and_history():
+    add("notes.example")
+    dispatch()
+    old = get("alerts")["items"][0]
+    client.patch(
+        "/v1/alerts/" + old["id"], headers=A, json={"status": "resolved"}
+    ).raise_for_status()
+    first, bad = fixtures()
+    assert sync(
+        lambda: [first | {"Title": "Corrected title"}, bad | {"BreachDate": "invalid"}]
+    )
+    current = get("watchlist")
+    assert current["source_health"] == "partial" and not get("alerts")["items"]
+    assert any(
+        d["state"] == "superseded" and d["feedback"] == "resolved"
+        for d in current["monitoring"]["decisions"]
+    )
+    assert (
+        dispatch() == 1
+        and get("alerts")["items"][0]["incident"]["title"] == "Corrected title"
+    )
+    assert sync(lambda: [first | {"IsRetired": True}])
+    assert not get("alerts")["items"]
+    assert any(
+        d["state"] == "withdrawn" for d in get("watchlist")["monitoring"]["decisions"]
+    )
+
+
+def test_disputed_exclusion_is_not_accepted():
+    fragment = "Notes Example was not affected"
+    for text in [
+        "It is false that " + fragment + ".",
+        fragment + " last year but was affected now.",
+        fragment + ". This statement was retracted.",
+    ]:
+        evidence = {"id": "ev", "excerpt": text}
+        assert (
+            assess(
+                evidence,
+                [{"id": "1", "name": "Notes Example"}],
+                lambda p: (
+                    answer_for(p)
+                    | {
+                        "quote": fragment,
+                        "decision": "unrelated",
+                        "reason": "explicit_exclusion",
+                    }
+                ),
+            )["1"]
+            == "ambiguous_product"
+        )
+
+
+def test_worker_status_and_mail_default():
+    from forge.runtime import beat
+
+    assert get("watchlist")["monitoring"]["scheduler"] == "offline"
+    beat("scheduler")
+    assert get("watchlist")["monitoring"]["scheduler"] == "running"
+    assert get("notifications") == {"available": False, "minimum": "off"}
+    assert client.post("/v1/notifications?minimum=medium", headers=A).status_code == 503
+
+
+def test_mail_outbox(monkeypatch):
+    from forge import mail
+
+    # Test-only auth schema and a local fake. No SMTP traffic.
+    with db() as c:
+        c.execute(
+            "ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS email_confirmed_at timestamptz"
+        )
+        c.execute("ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS email text")
+        c.execute(
+            "UPDATE auth.users SET email_confirmed_at=now(),email='reader@example.invalid' WHERE id=%s",
+            (USERS["demo-a"],),
+        )
+    sent = []
+    monkeypatch.setattr(mail, "available", lambda: True)
+    monkeypatch.setattr(mail, "send", sent.append)
+    assert client.post("/v1/notifications?minimum=medium", headers=A).status_code == 200
+    add("notes.example")
+    dispatch()
+    mail.deliver()
+    assert not sent
+    query(
+        """UPDATE analysis_jobs SET payload_json=jsonb_set(payload_json,'{demo}','false') RETURNING id"""
+    )
+    mail.deliver()
+    mail.deliver()
+    assert sent == ["reader@example.invalid"]
+    assert get("notifications", B)["minimum"] == "off"
+    assert client.post("/v1/notifications?minimum=off", headers=A).status_code == 200
+
+
+def test_benchmark_separates_coverage_and_review():
+    from scripts.evaluate import benchmark
+
+    measured = benchmark(answer_for)
+    assert measured["model_calls"] == 4 and measured["validated"] == 4
+    assert measured["excluded"] == 0
+    assert measured["with_aliases"]["missed"] == 1
+
+
+def test_feed_date_correction_and_older_snapshot():
+    from forge.source import parse
+
+    first = fixtures()[0]
+    corrected = first | {"AddedDate": "2020-01-01T00:00:00Z"}
+    assert parse([first], False)[0]["digest"] != parse([corrected], False)[0]["digest"]
+    assert sync(
+        lambda: [first | {"Title": "stale", "ModifiedDate": "2018-01-01T00:00:00Z"}]
+    )
+    assert not query("SELECT id FROM incidents WHERE title='stale'")
+
+
+def test_partial_check_recovers_and_timeline_sees_newer_notice():
+    cid = add("notes.example").json()["check_id"]
+    assert sync(lambda: [fixtures()[0], None])
+    assert get("watchlist")["source_health"] == "partial"
+    assert sync()
+    assert get("watchlist")["source_health"] == "ok"
+    current = fixtures()[0] | {"Name": "later", "AddedDate": "2099-01-01T00:00:00Z"}
+    assert sync(lambda: [current])
+    assert get("checks/" + cid)["matched_count"] == 1
+    assert get("watchlist")["monitoring"]["pending"] == 2
+    assert dispatch() == 2
+    assert len(get("alerts")["items"]) == 2

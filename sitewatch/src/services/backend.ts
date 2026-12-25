@@ -34,7 +34,7 @@ export function mapAlert(alert: Alert, domain: string): Incident {
     dataExposed: alert.incident.data_classes, sourceLink: '',
     resolved: alert.status !== 'unread', feedback: alert.status,
     description: alert.report.notification_title, title: alert.incident.title,
-    report: alert.report, sources: alert.sources, backendDemo: alert.demo,
+    report: alert.report, sources: alert.sources, backendDemo: alert.demo, engine: alert.engine,
   }
 }
 function statusFor(incidents: Incident[]): Status {
@@ -50,6 +50,18 @@ export async function fetchSnapshot(state: WatchState): Promise<WatchState> {
   const backend = state.backend!
   const api = apiFor(backend.user)
   const [watchlist, aliases] = await Promise.all([api.watchlist(), api.aliases()])
+  const nextBackend = {...backend, aliases, checks:{...backend.checks}, error:null,
+    monitoring:watchlist.monitoring,sourceHealth:watchlist.source_health,lastSuccess:watchlist.last_success_at}
+  // Check status and the inbox are independent: done can still mean reports pending.
+  for (const [id, previous] of Object.entries(nextBackend.checks)) {
+    if (watchlist.monitoring && previous?.status==='done' && !previous.pending_reports) {delete nextBackend.checks[id];continue}
+    if (previous && previous.status==='done' && !previous.pending_reports && !previous.held_reports && !previous.failed_reports) continue
+    try { nextBackend.checks[id] = await api.check(id) }
+    catch (e) {
+      if (e instanceof ForgeError && e.status === 404) delete nextBackend.checks[id]
+      else throw e
+    }
+  }
   const alerts: Alert[] = []
   let cursor: string | null = null
   const seen = new Set<string>()
@@ -65,17 +77,6 @@ export async function fetchSnapshot(state: WatchState): Promise<WatchState> {
     const watch = watches.get(a.watch_id)
     return watch ? [mapAlert(a, watch.domain)] : []
   })
-  const nextBackend = {...backend, aliases, checks:{...backend.checks}, error:null,
-    sourceHealth:watchlist.source_health,lastSuccess:watchlist.last_success_at}
-  // Check status and the inbox are independent: done can still mean reports pending.
-  for (const [id, previous] of Object.entries(nextBackend.checks)) {
-    if (previous && ['done','failed','partial'].includes(previous.status) && !previous.pending_reports && !previous.held_reports) continue
-    try { nextBackend.checks[id] = await api.check(id) }
-    catch (e) {
-      if (e instanceof ForgeError && e.status === 404) delete nextBackend.checks[id]
-      else throw e
-    }
-  }
   const stamp = new Date().toISOString()
   const sites: Site[] = watchlist.items.map(w => {
     const old = state.sites.find(s => s.watchId === w.id) ??
@@ -103,6 +104,12 @@ export async function submitBatch(state: WatchState, domains: string[], origin: 
   await persist(staged)
   try {
     const batch = await apiFor(backend.user).add(domains, origin, key)
+    if (!batch.items.length && batch.rejected.length) {
+      const rejected=batch.rejected.map(r=>domains[r.index])
+      staged={...staged, backend:{...staged.backend!,pendingBatch:undefined,rejected}}
+      await persist(staged)
+      throw new ForgeError(422)
+    }
     const checks = {...backend.checks}
     if (batch.check_id) checks[batch.check_id] = null
     const added = batch.items.map(w => ({...(state.sites.find(s => canonical(s.domain, backend) === w.domain) ?? blankSite(w.domain)),
@@ -113,7 +120,7 @@ export async function submitBatch(state: WatchState, domains: string[], origin: 
     await persist(staged)
     return safeSnapshot(staged)
   } catch (e) {
-    if (e instanceof ForgeError && [401,409,422].includes(e.status))
+    if (e instanceof ForgeError && [401,409,422].includes(e.status) && !staged.backend?.rejected?.length)
       await persist({...staged,backend:{...staged.backend!,pendingBatch:undefined}})
     throw new Error(friendlyError(e))
   }

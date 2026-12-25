@@ -1,20 +1,8 @@
 import { parse } from "tldts";
 
-export type LocalSignal = {
-  domain: string;
-  activeDays: number;
-  lastSeenDaysAgo: number;
-  loginDays: number;
-  accountSettingsDays: number;
-  personalAreaDays: number;
-};
-export type Suggestion = {
-  domain: string;
-  score: number;
-  reasonCodes: string[];
-  tier: "recommended" | "review";
-  mode: "rules";
-};
+import {paths,rankSignal,type LocalSignal,type Suggestion,type PathRules} from "../../shared/discovery";
+export {paths,type LocalSignal,type Suggestion,type PathRules} from "../../shared/discovery";
+type Tag = "login" | "settings" | "personal" | "active";
 export type DiscoveryResult = {
   items: Suggestion[];
   coverage: "complete_for_query" | "partial" | "permission_denied";
@@ -43,23 +31,6 @@ function canonical(input: string, aliases: Aliases) {
   const host = hostOf(input);
   return host && (Object.hasOwn(aliases, host) ? hostOf(aliases[host]) : host);
 }
-type Tag = "login" | "settings" | "personal" | "active";
-export type PathRules = Record<
-  string,
-  Partial<Record<Exclude<Tag, "active">, RegExp>>
->;
-export const paths: PathRules = {
-  "notes.example": {
-    settings: /^\/settings(\/|$)/,
-    personal: /^\/workspace(\/|$)/,
-    login: /^\/login\/?$/,
-  },
-  "github.com": {
-    settings: /^\/settings\/(profile|account)\/?$/,
-    personal: /^\/notifications\/?$/,
-    login: /^\/login\/?$/,
-  },
-};
 function classify(
   url: string,
   aliases: Aliases,
@@ -223,24 +194,13 @@ export async function discover(
       s.activeDays < 1
     )
       continue;
-    let score = 0;
-    const reasonCodes: string[] = [];
-    function add(code: string, value: number) {
-      score += value;
-      reasonCodes.push(code);
-    }
-    if (s.accountSettingsDays >= 1) add("settings", 40);
-    if (s.personalAreaDays >= 2) add("personal", 25);
-    if (s.loginDays >= 2) add("login", 10);
-    if (s.activeDays >= 3) add("active", 15);
-    if (s.lastSeenDaysAgo <= 30) add("recent", 10);
+    const {score,reasonCodes,tier}=rankSignal(s);
     if (score < 35 && !opts.includeHidden) continue;
-    const strong = s.accountSettingsDays >= 1 || s.personalAreaDays >= 2;
     const item: Suggestion = {
       domain,
       score,
       reasonCodes,
-      tier: score >= 60 && strong ? "recommended" : "review",
+      tier,
       mode: "rules",
     };
     if ((items.get(domain)?.score ?? -1) < score) items.set(domain, item);

@@ -6,9 +6,41 @@ from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 
 from .auth import service_secret
-from .contracts import Job, Report
-from .db import LOCAL, db, health
+from .contracts import Failure, Job, Report
+from .db import LOCAL, MODE, db, health
 from .monitoring import confirm_matches, queue_candidates
+
+
+def engine():
+    if MODE == "production":
+        return "live/gpt-5.4-mini/v2"
+    mode = os.getenv("FORGE_ENGINE", "mock" if MODE == "test" else "demo")
+    if mode == "mock":
+        return "mock/v2"
+    if mode == "demo":
+        return "demo/gpt-5.4-mini/v2"
+    raise ValueError("Select mock or demo explicitly")
+
+
+def target():
+    if LOCAL:
+        if engine() == "mock/v2":
+            if os.getenv("FORGE_DEMO_C_PORT"):
+                raise ValueError("Mock mode cannot use Agent C")
+            return None
+        port = os.getenv("FORGE_DEMO_C_PORT", "8100")
+        if (
+            not port.isascii()
+            or not port.isdecimal()
+            or not 1024 <= int(port) <= 65535
+            or int(port) == 8000
+        ):
+            raise ValueError("Invalid Agent C port")
+        return f"http://127.0.0.1:{port}/internal/v1/analysis-jobs"
+    url = os.getenv("C_URL", "")
+    if not url.startswith("https://") or not url.endswith("/internal/v1/analysis-jobs"):
+        raise ValueError("C_URL must be the HTTPS jobs endpoint")
+    return url
 
 
 # Re-evaluate the current revision and subscription on every fan-out.
@@ -28,6 +60,11 @@ def reconcile():
         c.execute(
             "UPDATE checks SET status='running' WHERE status IN ('queued','partial','failed')"
         )
+        # Never serve a simulation after enabling the model, or reuse an old policy.
+        c.execute(
+            "UPDATE analysis_jobs SET state='obsolete' WHERE state<>'obsolete' AND engine<>%s",
+            (engine(),),
+        )
         confirm_matches(c)
         queue_candidates(c)
         rows = c.execute("""SELECT m.id,m.method,m.reason_code,m.evidence_ids,i.id incident_id,i.title,i.revision,i.kind,
@@ -37,7 +74,7 @@ def reconcile():
         JOIN services s ON s.id=m.service_id JOIN evidence e ON e.id=m.evidence_ids[1] AND e.incident_id=i.id AND e.digest=i.digest
         WHERE m.decision='confirmed' AND i.state='active'
         AND EXISTS(SELECT FROM watchlist w WHERE w.service_id=m.service_id AND i.published_at>=w.created_at-interval '90 days')
-        AND NOT EXISTS(SELECT FROM analysis_jobs WHERE match_id=m.id)""").fetchall()
+        AND NOT EXISTS(SELECT FROM analysis_jobs WHERE match_id=m.id AND state<>'obsolete')""").fetchall()
         for r in rows:
             job = Job(
                 schema_version="1.0",
@@ -81,8 +118,8 @@ def reconcile():
                 ],
             )
             c.execute(
-                "INSERT INTO analysis_jobs(id,match_id,payload_json) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING",
-                (job.job_id, r["id"], Jsonb(job.model_dump(mode="json"))),
+                "INSERT INTO analysis_jobs(id,match_id,payload_json,engine) VALUES(%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+                (job.job_id, r["id"], Jsonb(job.model_dump(mode="json")), engine()),
             )
         distribute(c)
         status = health(c)["source_health"]
@@ -125,7 +162,9 @@ def receive(report: Report):
         if not job:
             return refuse(404, "unknown_job")
         if (
-            job["incident_state"] != "active"
+            job["state"] in ("obsolete", "failed")
+            or job["engine"] != engine()
+            or job["incident_state"] != "active"
             or not job["revision"] == job["match_revision"] == report.revision
         ):
             return refuse(409, "obsolete")
@@ -138,7 +177,7 @@ def receive(report: Report):
             return 200 if job["report_json"] == data else refuse(409, "conflict")
         state = "completed" if report.status == "verified" else "held"
         c.execute(
-            "UPDATE analysis_jobs SET state=%s,report_json=%s,lease_until=NULL,error_code=NULL WHERE id=%s",
+            "UPDATE analysis_jobs SET state=%s,report_json=%s,finished_at=now(),lease_until=NULL,error_code=NULL WHERE id=%s",
             (state, Jsonb(data), report.job_id),
         )
         if state == "completed":
@@ -148,32 +187,49 @@ def receive(report: Report):
 
 def claim():
     with db() as c:
-        c.execute("""UPDATE analysis_jobs SET state='failed',error_code='retry_exhausted'
+        c.execute("""UPDATE analysis_jobs SET state='failed',finished_at=now(),error_code='retry_exhausted'
         WHERE attempts>=4 AND ((state='processing' AND lease_until<=now()) OR state='queued')""")
-        return c.execute("""WITH ready AS (
+        return c.execute(
+            """WITH ready AS (
         SELECT j.id FROM analysis_jobs j JOIN matches m ON m.id=j.match_id
         JOIN incidents i ON i.id=m.incident_id AND m.revision=i.revision
         WHERE ((j.state='queued' AND j.next_attempt_at<=now()) OR (j.state='processing' AND j.lease_until<=now()))
-        AND i.state='active' AND m.decision='confirmed' AND j.attempts<4
+        AND i.state='active' AND m.decision='confirmed' AND j.attempts<4 AND j.engine=%s
         AND EXISTS(SELECT FROM watchlist w WHERE w.service_id=m.service_id AND i.published_at>=w.created_at-interval '90 days')
         ORDER BY j.next_attempt_at LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
-        UPDATE analysis_jobs j SET state='processing',attempts=attempts+1,lease_until=now()+interval '5 minutes'
-        FROM ready WHERE j.id=ready.id RETURNING j.*""").fetchone()
+        UPDATE analysis_jobs j SET state='processing',started_at=now(),error_code=NULL,attempts=attempts+1,lease_until=now()+interval '5 minutes'
+        FROM ready WHERE j.id=ready.id RETURNING j.*""",
+            (engine(),),
+        ).fetchone()
+
+
+def failure(job_id, code, attempt=None):
+    """Replay a lost delivery with its original ID. A model retry needs a fresh cache key."""
+    with db() as c:
+        job = c.execute(
+            "SELECT * FROM analysis_jobs WHERE id=%s FOR UPDATE", (job_id,)
+        ).fetchone()
+        if (
+            not job
+            or job["state"] != "processing"
+            or (attempt is not None and job["attempts"] != attempt)
+        ):
+            return False
+        retry = code in ("provider_busy", "delivery_failed") and job["attempts"] < 4
+        key = uuid4() if retry and code == "provider_busy" else job["id"]
+        c.execute(
+            """UPDATE analysis_jobs SET id=%s,payload_json=jsonb_set(payload_json,'{job_id}',to_jsonb(%s::text)),
+             state=%s,error_code=%s,lease_until=NULL,
+             next_attempt_at=now()+interval '10 seconds'*power(2,attempts-1),
+             finished_at=CASE WHEN %s THEN NULL ELSE now() END WHERE id=%s""",
+            (key, str(key), "queued" if retry else "failed", code, retry, job_id),
+        )
+        c.execute("INSERT INTO audit_log(job_id,reason) VALUES(%s,%s)", (job_id, code))
+        return True
 
 
 def dispatch(limit=50):
-    port = os.getenv("FORGE_DEMO_C_PORT", "") if LOCAL else ""
-    if port and (
-        not port.isascii() or not port.isdecimal() or not 1024 <= int(port) <= 65535
-    ):
-        raise ValueError("FORGE_DEMO_C_PORT must be a local port from 1024 to 65535")
-    url = (
-        f"http://127.0.0.1:{port}/internal/v1/analysis-jobs"
-        if port
-        else os.getenv("C_URL", "")
-    )
-    if not LOCAL and not url.startswith("https://"):
-        return 0
+    url = target()
     token = service_secret()
     count = 0
     for _ in range(limit):
@@ -185,7 +241,7 @@ def dispatch(limit=50):
         try:
             if payload.get("demo") is not LOCAL:
                 raise ValueError("Mixed deployment modes")
-            if LOCAL and not port:
+            if url is None:
                 from .mock_c import simulate
 
                 result = simulate(Job.model_validate(payload))
@@ -205,17 +261,27 @@ def dispatch(limit=50):
                     row["id"]
                 ):
                     continue
+                if response.status_code in (400, 401, 403, 404, 409, 422):
+                    failure(
+                        row["id"],
+                        "configuration_error"
+                        if response.status_code in (401, 403, 404)
+                        else "invalid_job",
+                        row["attempts"],
+                    )
+                    continue
                 if response.status_code != 200:
                     raise ValueError()
-                result = Report.model_validate(response.json())
+                data = response.json()
+                if data.get("error_code"):
+                    failed = Failure.model_validate(data)
+                    if failed.job_id != row["id"]:
+                        raise ValueError()
+                    failure(row["id"], failed.error_code, row["attempts"])
+                    continue
+                result = Report.model_validate(data)
             if result.job_id != row["id"] or receive(result) != 200:
                 raise ValueError()
         except (ValueError, ValidationError, httpx.HTTPError, AttributeError):
-            with db() as c:
-                c.execute(
-                    """UPDATE analysis_jobs SET state=CASE WHEN attempts>=4 THEN 'failed' ELSE 'queued' END,
-                error_code='delivery_failed',next_attempt_at=now()+interval '30 seconds'*power(2,attempts),
-                lease_until=NULL WHERE id=%s AND state='processing' AND attempts=%s""",
-                    (row["id"], row["attempts"]),
-                )
+            failure(row["id"], "delivery_failed", row["attempts"])
     return count

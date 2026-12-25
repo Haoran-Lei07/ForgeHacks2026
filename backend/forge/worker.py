@@ -1,5 +1,4 @@
 import argparse
-import time
 
 from .db import SOURCE, db, health, migrate
 from .jobs import dispatch, reconcile
@@ -81,32 +80,22 @@ def main():
         return
     if args.source != SOURCE:
         parser.error("Use separate demo and production environments")
-    due = maintenance = 0
-    while True:
-        ok = True
-        syncing = args.action in ("sync", "run") and time.monotonic() >= due
-        if syncing:
-            ok = sync()
-            due = time.monotonic() + 3600
-            if ok:
-                maintenance = time.monotonic() + 60
-        if args.action in ("run", "jobs", "sync"):
-            if (
-                args.action == "jobs"
-                or not ok
-                or (args.action == "run" and time.monotonic() >= maintenance)
-            ):
-                reconcile()
-                maintenance = time.monotonic() + 60
-            dispatch()
-        if args.action != "run" or syncing:
-            with db() as c:
-                print(SOURCE, model_mode(), health(c), flush=True)
-        if args.action != "run":
-            if not ok:
-                raise SystemExit(1)
-            return
-        time.sleep(5)
+    if args.action == "run":
+        from threading import Event
+
+        from .runtime import run
+
+        run(Event())
+        return
+    ok = sync() if args.action == "sync" else True
+    if args.action == "jobs" or not ok:
+        reconcile()
+    if args.action in ("sync", "jobs"):
+        dispatch()
+    with db() as c:
+        print(SOURCE, model_mode(), health(c), flush=True)
+    if not ok:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import { recordSignal, pruneSignals } from './suggestions'
 import type { DemoUser, Incident, Settings, Site, Status, WatchState } from '../types'
 import { defaultState, demoState } from './mockData'
 import { isExcluded, normalizeDomain } from './domain'
@@ -36,7 +37,7 @@ function prune(state:WatchState):WatchState {
   const cutoff=Date.now()-state.settings.retention*86400000
   const sites=state.sites.filter(s=>s.watchId || Date.parse(s.lastVisit??s.addedAt)>=cutoff).map(s=> {
     const visitHistory=s.visitHistory.filter(t=>Date.parse(t)>=cutoff)
-    return {...s,visitHistory,firstVisit:s.firstVisit&&Date.parse(s.firstVisit)<cutoff?(visitHistory.at(-1)??null):s.firstVisit,
+    return {...s,signalDays:pruneSignals(s,cutoff),visitHistory,firstVisit:s.firstVisit&&Date.parse(s.firstVisit)<cutoff?(visitHistory.at(-1)??null):s.firstVisit,
       lastVisit:s.lastVisit&&Date.parse(s.lastVisit)<cutoff?null:s.lastVisit}
   })
   const kept=new Set(sites.map(s=>s.domain))
@@ -65,7 +66,8 @@ async function addConfirmed(state:WatchState, inputs:string[], origin:Origin='ma
 function removeLocal(state:WatchState, predicate:(site:Site)=>boolean):WatchState {
   const sites=state.sites.filter(s=>!predicate(s))
   const kept=new Set(sites.map(s=>s.domain))
-  return {...state,sites,incidents:state.incidents.filter(i=>kept.has(i.site))}
+  const backend=state.backend?{...state.backend,pendingBatch:undefined,monitoring:undefined}:undefined
+  return {...state,backend,sites,incidents:state.incidents.filter(i=>kept.has(i.site))}
 }
 async function removeMatching(state:WatchState, match:(domain:string)=>boolean, all=false):Promise<WatchState> {
   if(!state.backend) return removeLocal(state,s=>match(s.domain))
@@ -153,10 +155,10 @@ export const siteWatch = {
       const domain=canonical(normalized,s.backend)
       if(!s.settings.consented||s.settings.mode!=='automatic'||s.settings.paused||isExcluded(normalized,s.settings.excludedDomains)||isExcluded(domain,s.settings.excludedDomains))return s
       const old=s.sites.find(x=>x.domain===domain)
-      if(!old)return {...s,sites:[...s.sites,blankSite(domain,true)]}
-      if(old.lastVisit&&Date.now()-Date.parse(old.lastVisit)<60000)return s
+      if(!old)return {...s,sites:[...s.sites,recordSignal(blankSite(domain,true),input)]}
+      if(old.lastVisit&&Date.now()-Date.parse(old.lastVisit)<60000)return {...s,sites:s.sites.map(x=>x===old?recordSignal(old,input):x)}
       const stamp=now()
-      return {...s,sites:s.sites.map(x=>x.domain===domain?{...x,firstVisit:x.firstVisit??stamp,lastVisit:stamp,visitHistory:[stamp,...x.visitHistory].slice(0,50)}:x)}
+      return {...s,sites:s.sites.map(x=>x.domain===domain?{...recordSignal(x,input),firstVisit:x.firstVisit??stamp,lastVisit:stamp,visitHistory:[stamp,...x.visitHistory].slice(0,50)}:x)}
     })
   },
   async checkUntracked(input:string){
@@ -164,6 +166,20 @@ export const siteWatch = {
     if((await read()).backend)throw new Error('Confirm monitoring this domain before checking. The backend has no untracked-site lookup.')
     if(typeof navigator!=='undefined'&&!navigator.onLine)throw new Error('You are offline. Reconnect and try again.')
     return {status:'Not checked yet' as Status,lastChecked:null}
+  },
+  async requestCheck(domain?:string,retry=false){
+    return change(async s=>{
+      if(!s.backend)throw new Error('Connect to the backend first.')
+      const id=domain?s.sites.find(site=>site.domain===domain)?.watchId:undefined
+      if(domain&&!id)throw new Error('Confirm monitoring this domain first.')
+      if(!s.sites.some(site=>site.watchId))throw new Error('Add a monitored site first.')
+      try{
+        const {check_id}=await apiFor(s.backend.user).scan(id,retry)
+        const result={...s,backend:{...s.backend,checks:{...s.backend.checks,[check_id]:null}}}
+        await write(result)
+        return safeSnapshot(result)
+      }catch(e){throw new Error(friendlyError(e))}
+    })
   },
   async runCheck(domain?:string){
     if(typeof navigator!=='undefined'&&!navigator.onLine)throw new Error('You are offline. Reconnect and try again.')

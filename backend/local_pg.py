@@ -1,5 +1,6 @@
 """Windows-only optional development cluster, bound to loopback."""
 
+import os
 import secrets
 import subprocess
 import sys
@@ -10,6 +11,8 @@ from psycopg import sql
 
 root = Path(__file__).resolve().parent
 bin_dir = root / ".tools/node_modules/@embedded-postgres/windows-x64/native/bin"
+bin_dir = Path(os.getenv("FORGE_PG_BIN", bin_dir))
+port = int(os.getenv("FORGE_PG_PORT", "55439"))
 local = root / ".local"
 local.mkdir(exist_ok=True)
 data = local / "pg"
@@ -52,12 +55,12 @@ elif sys.argv[1:] == ["start"]:
             "-l",
             local / "pg.log",
             "-o",
-            "-h 127.0.0.1 -p 55439",
+            f"-h 127.0.0.1 -p {port}",
             "-w",
         )
     with psycopg.connect(
         host="127.0.0.1",
-        port=55439,
+        port=port,
         dbname="postgres",
         user="postgres",
         password=pw.read_text(),

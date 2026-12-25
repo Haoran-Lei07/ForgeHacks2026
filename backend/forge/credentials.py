@@ -40,12 +40,12 @@ def vault():
     return api
 
 
-def read_key():
+def read_key(target=TARGET):
     if os.name != "nt":
         return None
     api = vault()
     ptr = ct.POINTER(Credential)()
-    if not api.CredReadW(TARGET, GENERIC, 0, ct.byref(ptr)):
+    if not api.CredReadW(target, GENERIC, 0, ct.byref(ptr)):
         if ct.get_last_error() == 1168:
             return None
         raise ct.WinError(ct.get_last_error())
@@ -58,7 +58,7 @@ def read_key():
         api.CredFree(ptr)
 
 
-def save_key(key):
+def save_key(key, target=TARGET):
     if (
         not key.startswith("sk-")
         or not 30 <= len(key) <= 1000
@@ -70,8 +70,8 @@ def save_key(key):
     data = ct.create_string_buffer(key.encode("utf-16-le"))
     cred = Credential(
         Type=GENERIC,
-        TargetName=TARGET,
-        UserName="ForgeHacks Monitoring",
+        TargetName=target,
+        UserName=target,
         CredentialBlob=ct.addressof(data),
         CredentialBlobSize=ct.sizeof(data) - 1,
         Persist=LOCAL_MACHINE,

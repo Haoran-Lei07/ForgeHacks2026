@@ -1,3 +1,4 @@
+import {suggestion} from '../src/services/suggestions'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { normalizeDomain,isExcluded } from '../src/services/domain'
 import { defaultState, demoState } from '../src/services/mockData'
@@ -75,4 +76,20 @@ describe('mock service',()=>{
    await expect(siteWatch.runCheck()).rejects.toThrow('offline')
    vi.stubGlobal('navigator',{onLine:true})
  })
+})
+
+it('rejects non-public suffixes before submission',()=>{
+  for (const d of ['notes.invalid','abc.home.arpa','com.au','github.io']) expect(normalizeDomain(d)).toBeNull()
+  expect(normalizeDomain('notes.example')).toBe('notes.example')
+})
+
+it('computes local suggestions without retaining a URL or confirming an account',async()=>{
+  init(defaultState())
+  await siteWatch.onboard('automatic')
+  await siteWatch.recordVisit('https://github.com/settings/profile?private=123',false)
+  const [site]=await siteWatch.getSites()
+  expect(suggestion(site)).toBe('Review suggestion')
+  expect(site.hasAccount).toBe(false)
+  expect(site.watchId).toBeUndefined()
+  expect(JSON.stringify(site)).not.toMatch(/profile|private/)
 })

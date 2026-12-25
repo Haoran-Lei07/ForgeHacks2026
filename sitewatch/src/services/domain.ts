@@ -1,3 +1,4 @@
+import { parse } from 'tldts'
 export function normalizeDomain(input: string): string | null {
   const value=input.trim()
   if (!value) return null
@@ -8,6 +9,8 @@ export function normalizeDomain(input: string): string | null {
     if (domain.length>253 || !domain.includes('.') || !domain.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return null
     // Deliberately do not collect local IPv4 addresses, localhost, or private hostnames.
     if (/^\d+\.\d+\.\d+\.\d+$/.test(domain) || /\.(local|localhost|internal|lan)$/.test(domain)) return null
+    const parts=parse(domain,{allowPrivateDomains:true})
+    if(!domain.endsWith('.example') && (!parts.domain || !(parts.isIcann || parts.isPrivate) || parts.isIp || domain.endsWith('.home.arpa')))return null
     return domain
   } catch {return null}
 }

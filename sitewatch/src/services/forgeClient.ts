@@ -1,6 +1,18 @@
 /** Framework-independent client. Supply a fresh access token for each request. */
+export type Decision = {
+  watch_id: string; title: string; revision: number; state: string
+  method: string; reason: string; source: string
+  quote: string | null; engine: string | null; error: string | null; feedback: string | null
+  detected: string; matched: string; reviewed: string | null; queued: string | null
+  started: string | null; finished: string | null; delivered: string | null
+}
+export type Monitoring = {
+  engine: string; classifier: string; scheduler: string; risk: string
+  last_beat: string | null; decisions: Decision[]; truncated: boolean
+  pending: number; held: number; failed: number
+}
 type Health = {
-  source_health: "ok" | "failed" | "stale" | "unavailable";
+  source_health: "ok" | "failed" | "partial" | "stale" | "unavailable";
   last_success_at: string | null;
 };
 type Watch = { id: string; domain: string; coverage: "mapped" | "exact_only" };
@@ -18,6 +30,7 @@ export type Check = Health & {
   matched_count: number;
   pending_reports: number;
   held_reports: number;
+  failed_reports?: number;
 };
 export type Alert = {
   id: string;
@@ -25,6 +38,7 @@ export type Alert = {
   created_at: string;
   status: "unread" | Feedback;
   demo: boolean;
+  engine?: string;
   service: { id: string; name: string; domain: string };
   incident: {
     id: string;
@@ -101,19 +115,31 @@ export function createForgeClient(
       },
       body: body ? JSON.stringify(body) : undefined,
     });
+    if (result.status===422 && path==="watchlist/batch") {
+      const value=await result.json().catch(()=>null)
+      if (value?.items?.length===0 && Array.isArray(value.rejected)) return value as T
+    }
     if (!result.ok) throw new ForgeError(result.status);
     return result.status === 204 ? (undefined as T) : result.json();
   }
   return {
     aliases: () => request<Record<string, string>>("services/aliases"),
     watchlist: () =>
-      request<Health & { items: (Watch & { created_at: string })[] }>(
+      request<Health & { monitoring?: Monitoring; items: (Watch & { created_at: string })[] }>(
         "watchlist",
       ),
     add: (domains: string[], origin: Origin, key: string) =>
       request<BatchResult>("watchlist/batch", "POST", { domains, origin }, key),
     remove: (id: string) =>
       request<void>("watchlist/" + encodeURIComponent(id), "DELETE"),
+    preferences: () => request<{available:boolean;minimum:string}>("notifications"),
+    setMinimum: (level:string) => request<{minimum:string}>("notifications?minimum="+encodeURIComponent(level),"POST"),
+    scan: (id?:string, retry=false) => {
+      const params = new URLSearchParams()
+      if (id) params.set("watch_id",id)
+      if (retry) params.set("retry_failed","true")
+      return request<{check_id:string; watch_count:number}>("checks?"+params,"POST")
+    },
     check: (id: string) => request<Check>("checks/" + encodeURIComponent(id)),
     alerts: (cursor?: string | null, limit = 20) =>
       request<{ items: Alert[]; next_cursor: string | null }>(

@@ -1,4 +1,4 @@
-"""Loopback-only synthetic demo. Run exactly one worker."""
+"""Run one worker. Public HIBP evidence requires a separate, explicit live deployment."""
 from contextlib import asynccontextmanager, closing
 import hashlib
 import json
@@ -13,20 +13,52 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from jsonschema.exceptions import ValidationError
 from bridge import inputs, assess, hold
+from urllib.error import URLError
+from urllib.parse import urlsplit
+from ai.model import ProviderError
 
-DB = Path(__file__).with_name('agent.sqlite')
-AUTH = 'Bearer demo-c'  # public demo sentinel from the backend
-CALLBACK = 'http://127.0.0.1:8000/internal/v1/analysis-results'
+LIVE = os.getenv("RISK_MODE", "demo") == "live"
+DB = Path(__file__).with_name('agent-live.sqlite' if LIVE else 'agent-v2.sqlite')
+AUTH = 'Bearer ' + os.getenv('C_TOKEN','' if LIVE else 'demo-c')
+CALLBACK = os.getenv("C_CALLBACK","") if LIVE else 'http://127.0.0.1:8000/internal/v1/analysis-results'
+
+
+def allowed(job, live):
+    if live:
+        return (not job["demo"] and all(e["source"]=="hibp"
+            and e["url"].startswith("https://haveibeenpwned.com/Breach/") for e in job["evidence"]))
+    return (job["demo"] and job["service"]["domain"]=="notes.example"
+        and len(job["evidence"])==1 and job["evidence"][0]["source"]=="demo_fixture"
+        and job["evidence"][0]["excerpt"]=="Some Notes Example support requests exposed email addresses.")
+
+
+def error_code(exc):
+    if isinstance(exc, ProviderError):
+        if exc.status in (401,403,404):
+            return 'configuration_error'
+        if exc.status in (408,429) or exc.status>=500:
+            return 'provider_busy'
+    if isinstance(exc,(TimeoutError,URLError,ConnectionError)):
+        return 'provider_busy'
+    return 'model_error'
 
 
 def initialize():
     with closing(sqlite3.connect(DB)) as db, db:
         db.execute('''CREATE TABLE IF NOT EXISTS jobs(
             id TEXT PRIMARY KEY, fingerprint TEXT, payload TEXT, report TEXT, reason TEXT)''')
+        db.execute("CREATE TABLE IF NOT EXISTS budget(day TEXT PRIMARY KEY, used INTEGER NOT NULL)")
         # Interrupted inference is ambiguous. Never bill twice on a restart.
         for key, raw in db.execute("SELECT id,payload FROM jobs WHERE reason='running'").fetchall():
             db.execute("UPDATE jobs SET report=?,reason='interrupted',payload=NULL WHERE id=?",
-                       (json.dumps(hold(json.loads(raw))),key))
+                       (json.dumps(dict(job_id=key,error_code="interrupted")),key))
+
+
+def reserve(db):
+    """Persist a per-day job ceiling across restarts. A retry consumes a new slot."""
+    maximum=int(os.getenv("RISK_DAILY_JOBS","25"))
+    return db.execute("""INSERT INTO budget VALUES(date('now'),1)
+        ON CONFLICT(day) DO UPDATE SET used=used+1 WHERE used<?""",(maximum,)).rowcount==1
 
 
 def process():
@@ -36,13 +68,20 @@ def process():
         if not row:
             return False
         key, raw = row
+        eligible=reserve(db)
         db.execute("UPDATE jobs SET reason='running' WHERE id=?", (key,))
     job = json.loads(raw)
     try:
-        report, reason = assess(job)
+        if not eligible:
+            reason = "daily_limit"
+            report = dict(job_id=key,error_code=reason)
+        elif any(len(e["excerpt"])>=1500 for e in job["evidence"]):
+            report, reason = hold(job), "possible_truncation"
+        else:
+            report, reason = assess(job)
     except Exception as exc:
-        reason = 'failure_'+type(exc).__name__
-        report = hold(job)
+        reason = error_code(exc)
+        report = dict(job_id=key,error_code=reason)
     with closing(sqlite3.connect(DB)) as db, db:
         db.execute('UPDATE jobs SET report=?,reason=?,payload=NULL WHERE id=?',
                    (json.dumps(report),reason,key))
@@ -58,17 +97,30 @@ def process():
 
 def work(stop):
     while not stop.is_set():
-        if not process():
-            stop.wait(0.25)
+        try:
+            if not process():
+                stop.wait(0.25)
+        except sqlite3.Error:
+            print("Risk Agent queue unavailable. Retrying.",flush=True)
+            stop.wait(5)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    if not os.getenv('OPENAI_API_KEY','').strip():
+    if os.getenv("RISK_MODE","demo") not in ("demo","live") or os.getenv("RISK_API","chat") not in ("responses","chat"):
+        raise RuntimeError("Invalid risk configuration")
+    if int(os.getenv("RISK_DAILY_JOBS","25"))<1:
+        raise RuntimeError("Set a positive daily job limit")
+    if LIVE:
+        url=urlsplit(CALLBACK)
+        if not os.getenv("RISK_AGENT_API_KEY") or len(AUTH)<39 or url.scheme!="https" or not url.hostname or url.username or url.path!="/internal/v1/analysis-results" or url.query or url.fragment:
+            raise RuntimeError("Set a private C_TOKEN and HTTPS C_CALLBACK")
+    if not (os.getenv('RISK_AGENT_API_KEY') or os.getenv('OPENAI_API_KEY','')).strip():
         raise RuntimeError('Set OPENAI_API_KEY for the live demo')
     initialize()
     stop = Event()
     thread = Thread(target=work,args=(stop,),daemon=True)
+    app.state.worker=thread
     thread.start()
     try:
         yield
@@ -78,6 +130,15 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.get('/internal/v1/health')
+def health(authorization:str=Header('')):
+    if not secrets.compare_digest(authorization.encode(),AUTH.encode()):
+        raise HTTPException(401)
+    if not app.state.worker.is_alive():
+        raise HTTPException(503)
+    return {"engine":("live" if LIVE else "demo")+"/gpt-5.4-mini/v2"}
 
 
 @app.post('/internal/v1/analysis-jobs')
@@ -92,7 +153,7 @@ async def receive(request: Request, authorization: str = Header(''), idempotency
         inputs(job)
     except (ValueError, ValidationError, RecursionError):
         raise HTTPException(422) from None
-    if not job['demo'] or any(e['source']!='demo_fixture' for e in job['evidence']):
+    if not allowed(job,LIVE):
         raise HTTPException(403)
     key = job['job_id']
     if idempotency_key != key:
@@ -112,5 +173,6 @@ async def receive(request: Request, authorization: str = Header(''), idempotency
 if __name__ == '__main__':
     import uvicorn
     from ai.model import prompt_for_key
-    prompt_for_key()
+    if not os.getenv('RISK_AGENT_API_KEY'):
+        prompt_for_key()
     uvicorn.run(app, host='127.0.0.1',port=8100,proxy_headers=False,access_log=False)
