@@ -1,0 +1,177 @@
+"""AI Monitoring Agent for public incident evidence.
+
+A configured classifier may review ambiguous services. Only structured domain
+evidence can confirm a match. No user identifiers enter the classifier.
+"""
+
+import os
+import re
+
+import httpx
+
+from . import terra
+from .db import LOCAL, SOURCE, db
+
+
+def model_mode():
+    if LOCAL:
+        return "rules_only"
+    if os.getenv("FORGE_MONITOR_PROVIDER") == "openai":
+        try:
+            return "openai" if terra.configured_key() else "rules_only"
+        except (OSError, UnicodeError):
+            return "rules_only"
+    return (
+        "restricted_model"
+        if os.getenv("MATCH_URL", "").startswith("https://")
+        and os.getenv("MATCH_TOKEN")
+        else "rules_only"
+    )
+
+
+def classifier():
+    return {"openai": terra.predict, "restricted_model": predict}.get(model_mode())
+
+
+def predict(payload):
+    r = httpx.post(
+        os.environ["MATCH_URL"],
+        json=payload,
+        headers={"Authorization": "Bearer " + os.environ["MATCH_TOKEN"]},
+        timeout=5,
+        follow_redirects=False,
+        trust_env=False,
+    )
+    r.raise_for_status()
+    return r.json()
+
+
+def assess(evidence, candidates, model):
+    # Structured confirmation is exclusively performed by SQL.
+    candidates = candidates[:5]
+    reasons = {p["id"]: "ambiguous_product" for p in candidates}
+    if not model or not candidates:
+        return reasons
+    try:
+        answer = model({"evidence": evidence, "candidates": candidates})
+        if not isinstance(answer, dict) or not all(
+            isinstance(v, str) for v in answer.values()
+        ):
+            return reasons
+        if set(answer) != {"id", "decision", "reason", "evidence_id", "quote"}:
+            return reasons
+        chosen = next(p for p in candidates if p["id"] == answer["id"])
+        fragment = answer["quote"]
+        if (
+            answer["evidence_id"] != evidence["id"]
+            or not fragment
+            or fragment not in evidence["excerpt"]
+            or chosen["name"].casefold() not in fragment.casefold()
+        ):
+            return reasons
+        decision = answer["decision"], answer["reason"]
+        if decision == ("review", "product_mentioned"):
+            reasons[chosen["id"]] = "product_mentioned"
+        elif decision == ("unrelated", "explicit_exclusion"):
+            # A mere name in a quote cannot support a negative assertion.
+            pattern = (
+                r"(?<!\w)"
+                + re.escape(chosen["name"])
+                + r"\s+(?:is|was|were|are)\s+(?:not affected|unaffected)\b"
+            )
+            if re.search(pattern, fragment, re.IGNORECASE):
+                reasons[chosen["id"]] = "explicit_exclusion"
+    except (
+        TypeError,
+        ValueError,
+        AttributeError,
+        KeyError,
+        StopIteration,
+        httpx.HTTPError,
+        TimeoutError,
+        OSError,
+    ):
+        pass
+    return reasons
+
+
+def queue_candidates(c):
+    """Collect public candidates, including services mapped after ingestion."""
+    c.execute("""INSERT INTO matches(incident_id,service_id,revision,decision,method,reason_code,evidence_ids)
+        SELECT i.id,s.id,i.revision,'review','candidate','ambiguous_product',ARRAY[e.id]
+        FROM incidents i JOIN evidence e ON e.incident_id=i.id AND e.digest=i.digest
+        CROSS JOIN LATERAL (
+          SELECT id FROM services WHERE coverage='mapped' AND length(display_name)>1
+          AND strpos(lower(i.title || ' ' || e.excerpt),lower(display_name))>0
+          ORDER BY canonical_domain LIMIT 5
+        ) s
+        WHERE i.state='active' AND e.observed_domain IS NULL
+        ON CONFLICT DO NOTHING""")
+
+
+def review_pending(model, limit=5):
+    """Lease one public candidate at a time. Never hold DB locks during inference."""
+    stats = {"calls": 0, "validated": 0, "fallbacks": 0}
+    if not model:
+        return stats
+    for _ in range(limit):
+        with db() as c:
+            row = c.execute(
+                """SELECT m.id, m.revision, s.id::text sid,s.display_name,
+                e.id::text eid,e.excerpt,e.source
+                FROM matches m JOIN services s ON s.id=m.service_id
+                JOIN incidents i ON i.id=m.incident_id AND i.revision=m.revision
+                JOIN evidence e ON e.id=m.evidence_ids[1] AND e.incident_id=i.id AND e.digest=i.digest
+                WHERE m.decision='review' AND m.method='candidate' AND i.state='active'
+                  AND s.coverage='mapped' AND e.observed_domain IS NULL AND e.source=%s
+                  AND (%s=false OR (e.external_id='ParentDemo' AND s.canonical_domain='notes.example'))
+                  AND strpos(lower(e.excerpt),lower(s.display_name))>0
+                  AND m.review_attempts<3 AND m.review_after<=now()
+                ORDER BY i.published_at DESC,m.id LIMIT 1 FOR UPDATE OF m SKIP LOCKED""",
+                (SOURCE, LOCAL),
+            ).fetchone()
+            if not row:
+                break
+            lease = c.execute(
+                """UPDATE matches SET review_attempts=review_attempts+1,
+                review_after=now()+interval '15 minutes' WHERE id=%s RETURNING review_attempts""",
+                (row["id"],),
+            ).fetchone()["review_attempts"]
+        stats["calls"] += 1
+        evidence = {
+            "id": row["eid"],
+            "excerpt": row["excerpt"],
+            "source": row["source"],
+        }
+        candidates = [{"id": row["sid"], "name": row["display_name"]}]
+        reason = assess(evidence, candidates, model)[row["sid"]]
+        accepted = reason != "ambiguous_product"
+        with db() as c:
+            changed = c.execute(
+                """UPDATE matches m SET method=%s,decision=%s,reason_code=%s
+              FROM incidents i WHERE m.id=%s AND m.incident_id=i.id AND m.revision=i.revision
+              AND i.state='active' AND m.method='candidate' AND m.review_attempts=%s""",
+                (
+                    "model_review" if accepted else "candidate",
+                    "unrelated" if reason == "explicit_exclusion" else "review",
+                    reason,
+                    row["id"],
+                    lease,
+                ),
+            ).rowcount
+            stats["validated" if accepted and changed else "fallbacks"] += 1
+    return stats
+
+
+def confirm_matches(c):
+    """Match the current evidence version against exact domains and verified aliases."""
+    # Also handles hosts added after a catalog sync.
+    c.execute("""INSERT INTO matches(incident_id,service_id,revision,decision,method,reason_code,evidence_ids)
+    SELECT i.id,s.id,i.revision,'confirmed',
+    CASE WHEN a.host IS NULL THEN 'exact_domain' ELSE 'verified_alias' END,
+    'affected_domain_listed',ARRAY[e.id] FROM incidents i
+    JOIN evidence e ON e.incident_id=i.id AND e.digest=i.digest
+    LEFT JOIN service_aliases a ON a.host=e.observed_domain
+    JOIN services s ON (a.service_id=s.id OR (a.host IS NULL AND s.canonical_domain=e.observed_domain))
+    WHERE i.state='active' AND e.observed_domain IS NOT NULL
+    ON CONFLICT DO NOTHING""")

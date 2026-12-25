@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "job_id": "00000000-0000-4000-8000-000000000011",
+  "personal_exposure": "unknown",
+  "revision": 1,
+  "status": "verified",
+  "severity": "medium",
+  "confidence": "limited",
+  "claims": [
+    {
+      "text": "Demo: A service incident was listed in the simulated catalog.",
+      "evidence_ids": [
+        "00000000-0000-4000-8000-000000000014"
+      ]
+    }
+  ],
+  "actions": [
+    "Review the service’s official notice."
+  ],
+  "notification_title": "Demo · Service security notice"
+}
