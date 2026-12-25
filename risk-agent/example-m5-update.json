@@ -1,0 +1,16 @@
+{
+  "incident_id": "m5-synthetic",
+  "domain": "example.com",
+  "reports": [
+    {
+      "id": "A",
+      "title": "Public notice A",
+      "text": "On 2025-01-02, all affected session tokens were revoked."
+    },
+    {
+      "id": "B",
+      "title": "Public notice B",
+      "text": "On 2025-01-01, session tokens were exposed. Email addresses were exposed."
+    }
+  ]
+}

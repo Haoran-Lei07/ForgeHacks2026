@@ -1,0 +1,3235 @@
+{
+  "version": "M5-1.0",
+  "status": "experimental",
+  "dimensions": [
+    "account",
+    "identity",
+    "financial",
+    "targeting",
+    "privacy",
+    "safety",
+    "work",
+    "organization"
+  ],
+  "individual_dimensions": [
+    "account",
+    "identity",
+    "financial",
+    "targeting",
+    "privacy",
+    "safety",
+    "work"
+  ],
+  "levels": [
+    "minimal",
+    "low",
+    "moderate",
+    "high",
+    "critical"
+  ],
+  "properties": {
+    "P01": "Personal identification",
+    "P02": "Identity verification attribute",
+    "P03": "Account identification",
+    "P04": "Authentication material",
+    "P05": "Recovery material",
+    "P06": "Session or delegated access",
+    "P07": "Communication or delivery channel",
+    "P08": "Financial identification",
+    "P09": "Payment authorization material",
+    "P10": "Location",
+    "P11": "Activity or behavior",
+    "P12": "Social relationship",
+    "P13": "Sensitive personal information",
+    "P14": "Professional or academic affiliation",
+    "P15": "Physical access material",
+    "P16": "Technical access material",
+    "P17": "Private content",
+    "P18": "Organizational information",
+    "P19": "Biometric identification",
+    "P20": "Time or schedule",
+    "P21": "Device or asset information",
+    "P22": "Record reference, metadata or unspecified content"
+  },
+  "fields": {
+    "passwords": {
+      "group": "credentials",
+      "properties": [
+        "P04"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "usernames": {
+      "group": "credentials",
+      "properties": [
+        "P03"
+      ],
+      "base": {
+        "account": 2,
+        "targeting": 2
+      }
+    },
+    "account_ids": {
+      "group": "credentials",
+      "properties": [
+        "P03"
+      ],
+      "base": {
+        "account": 2
+      }
+    },
+    "password_hints": {
+      "group": "credentials",
+      "properties": [
+        "P05"
+      ],
+      "base": {
+        "account": 3
+      }
+    },
+    "security_questions": {
+      "group": "credentials",
+      "properties": [
+        "P05"
+      ],
+      "base": {
+        "account": 2,
+        "privacy": 2
+      }
+    },
+    "security_answers": {
+      "group": "credentials",
+      "properties": [
+        "P05"
+      ],
+      "base": {
+        "account": 4,
+        "privacy": 3
+      }
+    },
+    "login_pins": {
+      "group": "credentials",
+      "properties": [
+        "P04"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "previous_passwords": {
+      "group": "credentials",
+      "properties": [
+        "P04"
+      ],
+      "base": {
+        "account": 3
+      }
+    },
+    "one_time_codes": {
+      "group": "authentication",
+      "properties": [
+        "P04"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "mfa_seeds": {
+      "group": "authentication",
+      "properties": [
+        "P04"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "backup_codes": {
+      "group": "authentication",
+      "properties": [
+        "P05"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "password_reset_links": {
+      "group": "authentication",
+      "properties": [
+        "P05"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "recovery_keys": {
+      "group": "authentication",
+      "properties": [
+        "P05"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "session_tokens": {
+      "group": "authentication",
+      "properties": [
+        "P06"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "session_cookies": {
+      "group": "authentication",
+      "properties": [
+        "P06"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "oauth_access_tokens": {
+      "group": "authentication",
+      "properties": [
+        "P06"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "oauth_refresh_tokens": {
+      "group": "authentication",
+      "properties": [
+        "P06"
+      ],
+      "base": {
+        "account": 4
+      }
+    },
+    "passkey_records": {
+      "group": "authentication",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "authentication_logs": {
+      "group": "authentication",
+      "properties": [
+        "P11",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "trusted_devices": {
+      "group": "authentication",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "email_addresses": {
+      "group": "contact",
+      "properties": [
+        "P07",
+        "P03"
+      ],
+      "base": {
+        "account": 2,
+        "identity": 2,
+        "targeting": 3,
+        "privacy": 2
+      }
+    },
+    "phone_numbers": {
+      "group": "contact",
+      "properties": [
+        "P07"
+      ],
+      "base": {
+        "identity": 2,
+        "targeting": 3,
+        "privacy": 2
+      }
+    },
+    "postal_addresses": {
+      "group": "contact",
+      "properties": [
+        "P07",
+        "P10"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "emergency_contacts": {
+      "group": "contact",
+      "properties": [
+        "P07",
+        "P12"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 3
+      }
+    },
+    "fax_numbers": {
+      "group": "contact",
+      "properties": [
+        "P07"
+      ],
+      "base": {
+        "targeting": 2
+      }
+    },
+    "secondary_contacts": {
+      "group": "contact",
+      "properties": [
+        "P07"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 2
+      }
+    },
+    "names": {
+      "group": "identity",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "identity": 2,
+        "privacy": 2
+      }
+    },
+    "aliases": {
+      "group": "identity",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "dates_of_birth": {
+      "group": "identity",
+      "properties": [
+        "P02"
+      ],
+      "base": {
+        "identity": 3,
+        "privacy": 3
+      }
+    },
+    "age": {
+      "group": "identity",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "place_of_birth": {
+      "group": "identity",
+      "properties": [
+        "P02"
+      ],
+      "base": {
+        "identity": 2,
+        "privacy": 2
+      }
+    },
+    "nationality": {
+      "group": "identity",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "citizenship": {
+      "group": "identity",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "signatures": {
+      "group": "identity",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4,
+        "privacy": 3
+      }
+    },
+    "photos": {
+      "group": "identity",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "identity": 3,
+        "privacy": 3
+      }
+    },
+    "gender": {
+      "group": "identity",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "pronouns": {
+      "group": "identity",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "physical_descriptions": {
+      "group": "identity",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "marital_status": {
+      "group": "identity",
+      "properties": [
+        "P12"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "national_id_numbers": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "social_insurance_numbers": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "social_security_numbers": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "passports": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "drivers_licenses": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "tax_identifiers": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "residence_permits": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4,
+        "privacy": 4
+      }
+    },
+    "visa_records": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02",
+        "P14"
+      ],
+      "base": {
+        "identity": 4,
+        "privacy": 4
+      }
+    },
+    "military_ids": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "voter_ids": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "birth_certificates": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "state_ids": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "government_benefits_ids": {
+      "group": "government",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4
+      }
+    },
+    "bank_account_numbers": {
+      "group": "financial",
+      "properties": [
+        "P08"
+      ],
+      "base": {
+        "financial": 4,
+        "privacy": 3
+      }
+    },
+    "routing_numbers": {
+      "group": "financial",
+      "properties": [
+        "P08"
+      ],
+      "base": {
+        "financial": 2
+      }
+    },
+    "iban": {
+      "group": "financial",
+      "properties": [
+        "P08"
+      ],
+      "base": {
+        "financial": 4,
+        "privacy": 3
+      }
+    },
+    "swift_codes": {
+      "group": "financial",
+      "properties": [
+        "P08"
+      ],
+      "base": {
+        "financial": 1
+      }
+    },
+    "bank_statements": {
+      "group": "financial",
+      "properties": [
+        "P08",
+        "P13",
+        "P17"
+      ],
+      "base": {
+        "financial": 4,
+        "privacy": 4
+      }
+    },
+    "transaction_history": {
+      "group": "financial",
+      "properties": [
+        "P11",
+        "P13"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 4
+      }
+    },
+    "account_balances": {
+      "group": "financial",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "credit_scores": {
+      "group": "financial",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "credit_reports": {
+      "group": "financial",
+      "properties": [
+        "P13",
+        "P17"
+      ],
+      "base": {
+        "identity": 4,
+        "privacy": 4
+      }
+    },
+    "loan_records": {
+      "group": "financial",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "mortgage_records": {
+      "group": "financial",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "investment_records": {
+      "group": "financial",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "tax_returns": {
+      "group": "financial",
+      "properties": [
+        "P13",
+        "P17"
+      ],
+      "base": {
+        "identity": 4,
+        "financial": 4,
+        "privacy": 4
+      }
+    },
+    "income": {
+      "group": "financial",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "assets_and_liabilities": {
+      "group": "financial",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "cryptocurrency_addresses": {
+      "group": "financial",
+      "properties": [
+        "P08"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "cryptocurrency_transactions": {
+      "group": "financial",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "payment_card_numbers": {
+      "group": "payments",
+      "properties": [
+        "P08"
+      ],
+      "base": {
+        "financial": 4
+      }
+    },
+    "partial_card_numbers": {
+      "group": "payments",
+      "properties": [
+        "P08"
+      ],
+      "base": {
+        "financial": 2
+      }
+    },
+    "card_expiry_dates": {
+      "group": "payments",
+      "properties": [
+        "P20"
+      ],
+      "base": {
+        "financial": 2
+      }
+    },
+    "card_security_codes": {
+      "group": "payments",
+      "properties": [
+        "P09"
+      ],
+      "base": {
+        "financial": 3
+      }
+    },
+    "card_pins": {
+      "group": "payments",
+      "properties": [
+        "P09"
+      ],
+      "base": {
+        "financial": 4
+      }
+    },
+    "cardholder_names": {
+      "group": "payments",
+      "properties": [
+        "P09"
+      ],
+      "base": {
+        "targeting": 2,
+        "privacy": 2
+      }
+    },
+    "payment_tokens": {
+      "group": "payments",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "financial": 3
+      }
+    },
+    "billing_addresses": {
+      "group": "payments",
+      "properties": [
+        "P07",
+        "P10"
+      ],
+      "base": {
+        "financial": 2,
+        "privacy": 3
+      }
+    },
+    "payment_history": {
+      "group": "payments",
+      "properties": [
+        "P11",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "digital_wallet_ids": {
+      "group": "payments",
+      "properties": [
+        "P08"
+      ],
+      "base": {
+        "financial": 2
+      }
+    },
+    "merchant_ids": {
+      "group": "payments",
+      "properties": [
+        "P08"
+      ],
+      "base": {
+        "organization": 2
+      }
+    },
+    "patient_ids": {
+      "group": "health",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "identity": 3,
+        "privacy": 3
+      }
+    },
+    "medical_record_numbers": {
+      "group": "health",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "identity": 3,
+        "privacy": 3
+      }
+    },
+    "health_card_numbers": {
+      "group": "health",
+      "properties": [
+        "P01",
+        "P02"
+      ],
+      "base": {
+        "identity": 4,
+        "privacy": 4
+      }
+    },
+    "diagnoses": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "medications": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "prescriptions": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "treatment_records": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "test_results": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "medical_images": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "appointments": {
+      "group": "health",
+      "properties": [
+        "P13",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "provider_names": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "mental_health_records": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "reproductive_health": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "disability_information": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "vaccination_records": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "clinical_notes": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "substance_use_records": {
+      "group": "health",
+      "properties": [
+        "P13",
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "vital_signs": {
+      "group": "health",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "fitness_activity": {
+      "group": "health",
+      "properties": [
+        "P11",
+        "P13"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "policy_numbers": {
+      "group": "insurance",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "identity": 3,
+        "targeting": 3
+      }
+    },
+    "insurance_member_ids": {
+      "group": "insurance",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "identity": 3,
+        "targeting": 3
+      }
+    },
+    "policy_details": {
+      "group": "insurance",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "claims": {
+      "group": "insurance",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "claims_history": {
+      "group": "insurance",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "beneficiary_records": {
+      "group": "insurance",
+      "properties": [
+        "P12",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "premiums": {
+      "group": "insurance",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "fingerprints": {
+      "group": "biometrics",
+      "properties": [
+        "P19"
+      ],
+      "base": {
+        "identity": 4,
+        "privacy": 4
+      }
+    },
+    "face_templates": {
+      "group": "biometrics",
+      "properties": [
+        "P19"
+      ],
+      "base": {
+        "identity": 4,
+        "privacy": 4
+      }
+    },
+    "iris_scans": {
+      "group": "biometrics",
+      "properties": [
+        "P19"
+      ],
+      "base": {
+        "identity": 4,
+        "privacy": 4
+      }
+    },
+    "voiceprints": {
+      "group": "biometrics",
+      "properties": [
+        "P19"
+      ],
+      "base": {
+        "identity": 4,
+        "privacy": 4
+      }
+    },
+    "palm_scans": {
+      "group": "biometrics",
+      "properties": [
+        "P19"
+      ],
+      "base": {
+        "identity": 4,
+        "privacy": 4
+      }
+    },
+    "behavioral_biometrics": {
+      "group": "biometrics",
+      "properties": [
+        "P19"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "genetic_data": {
+      "group": "biometrics",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "dna_profiles": {
+      "group": "biometrics",
+      "properties": [
+        "P13",
+        "P19"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "ancestry_results": {
+      "group": "biometrics",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "racial_ethnic_origin": {
+      "group": "sensitive",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "religion": {
+      "group": "sensitive",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "political_views": {
+      "group": "sensitive",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "union_membership": {
+      "group": "sensitive",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "sexual_orientation": {
+      "group": "sensitive",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "gender_identity": {
+      "group": "sensitive",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "immigration_status": {
+      "group": "sensitive",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "veteran_status": {
+      "group": "sensitive",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "family_relationships": {
+      "group": "family",
+      "properties": [
+        "P12"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "dependent_details": {
+      "group": "family",
+      "properties": [
+        "P12",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "guardian_information": {
+      "group": "family",
+      "properties": [
+        "P12"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "children_records": {
+      "group": "family",
+      "properties": [
+        "P12",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "custody_records": {
+      "group": "family",
+      "properties": [
+        "P12",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "household_members": {
+      "group": "family",
+      "properties": [
+        "P12"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "adoption_records": {
+      "group": "family",
+      "properties": [
+        "P12",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "student_ids": {
+      "group": "education",
+      "properties": [
+        "P14"
+      ],
+      "base": {
+        "identity": 3,
+        "work": 2
+      }
+    },
+    "enrollment_records": {
+      "group": "education",
+      "properties": [
+        "P14"
+      ],
+      "base": {
+        "privacy": 3,
+        "work": 3
+      }
+    },
+    "academic_transcripts": {
+      "group": "education",
+      "properties": [
+        "P14",
+        "P17"
+      ],
+      "base": {
+        "privacy": 3,
+        "work": 4
+      }
+    },
+    "grades": {
+      "group": "education",
+      "properties": [
+        "P14"
+      ],
+      "base": {
+        "privacy": 3,
+        "work": 3
+      }
+    },
+    "attendance_records": {
+      "group": "education",
+      "properties": [
+        "P14",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3,
+        "work": 3
+      }
+    },
+    "disciplinary_records": {
+      "group": "education",
+      "properties": [
+        "P14",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4,
+        "work": 4
+      }
+    },
+    "education_accommodations": {
+      "group": "education",
+      "properties": [
+        "P14",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4,
+        "work": 4
+      }
+    },
+    "financial_aid": {
+      "group": "education",
+      "properties": [
+        "P14",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4,
+        "work": 3
+      }
+    },
+    "applications_for_admission": {
+      "group": "education",
+      "properties": [
+        "P14",
+        "P17"
+      ],
+      "base": {
+        "privacy": 3,
+        "work": 3
+      }
+    },
+    "employee_ids": {
+      "group": "employment",
+      "properties": [
+        "P14"
+      ],
+      "base": {
+        "identity": 2,
+        "targeting": 3,
+        "work": 2
+      }
+    },
+    "employer_names": {
+      "group": "employment",
+      "properties": [
+        "P14"
+      ],
+      "base": {
+        "targeting": 2,
+        "work": 2
+      }
+    },
+    "job_titles": {
+      "group": "employment",
+      "properties": [
+        "P14"
+      ],
+      "base": {
+        "targeting": 2,
+        "work": 2
+      }
+    },
+    "work_locations": {
+      "group": "employment",
+      "properties": [
+        "P14",
+        "P10"
+      ],
+      "base": {
+        "privacy": 2,
+        "safety": 3
+      }
+    },
+    "employment_history": {
+      "group": "employment",
+      "properties": [
+        "P14"
+      ],
+      "base": {
+        "privacy": 3,
+        "work": 3
+      }
+    },
+    "salaries": {
+      "group": "employment",
+      "properties": [
+        "P14",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4,
+        "work": 3
+      }
+    },
+    "payroll_records": {
+      "group": "employment",
+      "properties": [
+        "P14",
+        "P13"
+      ],
+      "base": {
+        "identity": 3,
+        "financial": 4,
+        "privacy": 4
+      }
+    },
+    "benefits": {
+      "group": "employment",
+      "properties": [
+        "P14",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "resumes": {
+      "group": "employment",
+      "properties": [
+        "P14",
+        "P17"
+      ],
+      "base": {
+        "privacy": 3,
+        "work": 3
+      }
+    },
+    "recruiting_records": {
+      "group": "employment",
+      "properties": [
+        "P14",
+        "P17"
+      ],
+      "base": {
+        "privacy": 3,
+        "work": 3
+      }
+    },
+    "performance_reviews": {
+      "group": "employment",
+      "properties": [
+        "P14",
+        "P17"
+      ],
+      "base": {
+        "privacy": 4,
+        "work": 4
+      }
+    },
+    "background_checks": {
+      "group": "employment",
+      "properties": [
+        "P14",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4,
+        "work": 4
+      }
+    },
+    "time_sheets": {
+      "group": "employment",
+      "properties": [
+        "P14",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "employee_discipline": {
+      "group": "employment",
+      "properties": [
+        "P14",
+        "P13"
+      ],
+      "base": {
+        "privacy": 4,
+        "work": 4
+      }
+    },
+    "precise_coordinates": {
+      "group": "location",
+      "properties": [
+        "P10"
+      ],
+      "base": {
+        "privacy": 4,
+        "safety": 4
+      }
+    },
+    "approximate_locations": {
+      "group": "location",
+      "properties": [
+        "P10"
+      ],
+      "base": {
+        "privacy": 2,
+        "safety": 2
+      }
+    },
+    "location_history": {
+      "group": "location",
+      "properties": [
+        "P10",
+        "P11"
+      ],
+      "base": {
+        "privacy": 4,
+        "safety": 4
+      }
+    },
+    "check_ins": {
+      "group": "location",
+      "properties": [
+        "P10",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "geofences": {
+      "group": "location",
+      "properties": [
+        "P10"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "access_badge_logs": {
+      "group": "location",
+      "properties": [
+        "P10",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "itineraries": {
+      "group": "travel",
+      "properties": [
+        "P10",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "booking_references": {
+      "group": "travel",
+      "properties": [
+        "P03"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 3
+      }
+    },
+    "boarding_passes": {
+      "group": "travel",
+      "properties": [
+        "P10",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "frequent_flyer_numbers": {
+      "group": "travel",
+      "properties": [
+        "P03"
+      ],
+      "base": {
+        "identity": 2,
+        "privacy": 3
+      }
+    },
+    "travel_history": {
+      "group": "travel",
+      "properties": [
+        "P10",
+        "P11"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "license_plates": {
+      "group": "travel",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "vehicle_ids": {
+      "group": "travel",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "vehicle_telemetry": {
+      "group": "travel",
+      "properties": [
+        "P21",
+        "P11"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "transit_records": {
+      "group": "travel",
+      "properties": [
+        "P10",
+        "P11"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "private_messages": {
+      "group": "communications",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "email_contents": {
+      "group": "communications",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "sms_contents": {
+      "group": "communications",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "email_subjects": {
+      "group": "communications",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "call_logs": {
+      "group": "communications",
+      "properties": [
+        "P11",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "call_recordings": {
+      "group": "communications",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "contact_lists": {
+      "group": "communications",
+      "properties": [
+        "P12",
+        "P07"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 3
+      }
+    },
+    "chat_attachments": {
+      "group": "communications",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "communications_metadata": {
+      "group": "communications",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "meeting_transcripts": {
+      "group": "communications",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "voicemail": {
+      "group": "communications",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "documents": {
+      "group": "content",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "file_names": {
+      "group": "content",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "file_metadata": {
+      "group": "content",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "stored_images": {
+      "group": "content",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "videos": {
+      "group": "content",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "audio_files": {
+      "group": "content",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "notes": {
+      "group": "content",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "calendars": {
+      "group": "content",
+      "properties": [
+        "P17",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "cloud_backups": {
+      "group": "content",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "drafts": {
+      "group": "content",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "shared_links": {
+      "group": "content",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "ai_prompts": {
+      "group": "content",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "ai_conversations": {
+      "group": "content",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "profile_details": {
+      "group": "social",
+      "properties": [
+        "P01"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "social_media_handles": {
+      "group": "social",
+      "properties": [
+        "P03"
+      ],
+      "base": {
+        "targeting": 2
+      }
+    },
+    "social_connections": {
+      "group": "social",
+      "properties": [
+        "P12"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 3
+      }
+    },
+    "private_posts": {
+      "group": "social",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "group_membership": {
+      "group": "social",
+      "properties": [
+        "P12"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "reactions": {
+      "group": "social",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "comments": {
+      "group": "social",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "user_preferences": {
+      "group": "social",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "relationship_preferences": {
+      "group": "social",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "ip_addresses": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "mac_addresses": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "device_ids": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "device_serial_numbers": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "advertising_ids": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "imei": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "sim_identifiers": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "browser_fingerprints": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "user_agents": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 1
+      }
+    },
+    "hostnames": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "operating_systems": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 1
+      }
+    },
+    "network_identifiers": {
+      "group": "devices",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "tracking_cookies": {
+      "group": "online",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "browsing_history": {
+      "group": "online",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "search_history": {
+      "group": "online",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "visited_urls": {
+      "group": "online",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "clickstream": {
+      "group": "online",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "app_usage": {
+      "group": "online",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "advertising_profiles": {
+      "group": "online",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "analytics_events": {
+      "group": "online",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "purchase_intent": {
+      "group": "online",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "customer_ids": {
+      "group": "commerce",
+      "properties": [
+        "P03"
+      ],
+      "base": {
+        "identity": 2,
+        "targeting": 2
+      }
+    },
+    "order_history": {
+      "group": "commerce",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 3
+      }
+    },
+    "order_numbers": {
+      "group": "commerce",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "targeting": 3
+      }
+    },
+    "shopping_carts": {
+      "group": "commerce",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "purchase_details": {
+      "group": "commerce",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 3
+      }
+    },
+    "invoices": {
+      "group": "commerce",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 3
+      }
+    },
+    "receipts": {
+      "group": "commerce",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 3
+      }
+    },
+    "shipping_addresses": {
+      "group": "commerce",
+      "properties": [
+        "P07",
+        "P10"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "shipment_tracking": {
+      "group": "commerce",
+      "properties": [
+        "P10",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "loyalty_numbers": {
+      "group": "commerce",
+      "properties": [
+        "P03"
+      ],
+      "base": {
+        "targeting": 2
+      }
+    },
+    "rewards_balances": {
+      "group": "commerce",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "financial": 2
+      }
+    },
+    "subscriptions": {
+      "group": "commerce",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "returns": {
+      "group": "commerce",
+      "properties": [
+        "P11"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "support_tickets": {
+      "group": "commerce",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "targeting": 3,
+        "privacy": 3
+      }
+    },
+    "account_status": {
+      "group": "commerce",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "privacy": 2
+      }
+    },
+    "case_numbers": {
+      "group": "legal",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "privacy": 3
+      }
+    },
+    "court_records": {
+      "group": "legal",
+      "properties": [
+        "P13",
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "criminal_history": {
+      "group": "legal",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "legal_correspondence": {
+      "group": "legal",
+      "properties": [
+        "P13",
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "investigation_records": {
+      "group": "legal",
+      "properties": [
+        "P13",
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "witness_statements": {
+      "group": "legal",
+      "properties": [
+        "P13",
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "benefits_records": {
+      "group": "legal",
+      "properties": [
+        "P13"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "complaints": {
+      "group": "legal",
+      "properties": [
+        "P17"
+      ],
+      "base": {
+        "privacy": 4
+      }
+    },
+    "badge_ids": {
+      "group": "physical_security",
+      "properties": [
+        "P21"
+      ],
+      "base": {
+        "safety": 3
+      }
+    },
+    "building_access_codes": {
+      "group": "physical_security",
+      "properties": [
+        "P15"
+      ],
+      "base": {
+        "safety": 4
+      }
+    },
+    "door_keys": {
+      "group": "physical_security",
+      "properties": [
+        "P15"
+      ],
+      "base": {
+        "safety": 4
+      }
+    },
+    "surveillance_footage": {
+      "group": "physical_security",
+      "properties": [
+        "P17",
+        "P10"
+      ],
+      "base": {
+        "privacy": 4,
+        "safety": 3
+      }
+    },
+    "visitor_logs": {
+      "group": "physical_security",
+      "properties": [
+        "P10",
+        "P20"
+      ],
+      "base": {
+        "privacy": 3,
+        "safety": 3
+      }
+    },
+    "alarm_details": {
+      "group": "physical_security",
+      "properties": [
+        "P15"
+      ],
+      "base": {
+        "safety": 4
+      }
+    },
+    "floor_plans": {
+      "group": "physical_security",
+      "properties": [
+        "P10",
+        "P18"
+      ],
+      "base": {
+        "safety": 3
+      }
+    },
+    "api_keys": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "private_keys": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "signing_keys": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "encryption_keys": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "service_account_secrets": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "database_credentials": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "webhook_secrets": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "personal_access_tokens": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "cloud_credentials": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "client_secrets": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "wallet_seed_phrases": {
+      "group": "secrets",
+      "properties": [
+        "P16",
+        "P09"
+      ],
+      "base": {
+        "financial": 4
+      }
+    },
+    "configuration_secrets": {
+      "group": "secrets",
+      "properties": [
+        "P16"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "source_code": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "repositories": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "configuration_files": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "infrastructure_diagrams": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "network_topology": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "internal_urls": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 2
+      }
+    },
+    "server_logs": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "audit_logs": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "databases": {
+      "group": "infrastructure",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "backup_archives": {
+      "group": "infrastructure",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "system_images": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "build_artifacts": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "security_findings": {
+      "group": "infrastructure",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "certificates": {
+      "group": "infrastructure",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "organization": 2
+      }
+    },
+    "customer_lists": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "supplier_records": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "business_contracts": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "pricing_information": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "sales_data": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "business_financials": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "company_strategy": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "trade_secrets": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "product_designs": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "research_data": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "internal_documents": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "internal_correspondence": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "project_plans": {
+      "group": "business",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "model_weights": {
+      "group": "ai_systems",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 4
+      }
+    },
+    "training_data": {
+      "group": "ai_systems",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "evaluation_data": {
+      "group": "ai_systems",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "embeddings": {
+      "group": "ai_systems",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "system_prompts": {
+      "group": "ai_systems",
+      "properties": [
+        "P18"
+      ],
+      "base": {
+        "organization": 3
+      }
+    },
+    "model_outputs": {
+      "group": "ai_systems",
+      "properties": [
+        "P22"
+      ],
+      "base": {
+        "organization": 3
+      }
+    }
+  },
+  "requires_content_review": [
+    "databases",
+    "backup_archives",
+    "cloud_backups",
+    "documents",
+    "training_data",
+    "evaluation_data",
+    "embeddings",
+    "model_outputs"
+  ],
+  "overrides": [
+    {
+      "field": "passwords",
+      "affirmative_form": [
+        "plaintext",
+        "both"
+      ],
+      "dimension": "account",
+      "floor": 5
+    },
+    {
+      "fields": [
+        "session_tokens",
+        "session_cookies",
+        "backup_codes",
+        "recovery_keys"
+      ],
+      "extra_required_fact": "direct_account_access",
+      "dimension": "account",
+      "floor": 5
+    }
+  ],
+  "rules": [
+    {
+      "id": "T1",
+      "dimension": "targeting",
+      "floor": 3,
+      "reason": "A name can help personalize a message sent through a linked contact channel.",
+      "distinct_slots": [
+        {
+          "property": "P01",
+          "allow": [
+            "names"
+          ]
+        },
+        {
+          "property": "P07",
+          "allow": [
+            "email_addresses",
+            "phone_numbers"
+          ]
+        }
+      ],
+      "extra_required_fact": null
+    },
+    {
+      "id": "T2",
+      "dimension": "targeting",
+      "floor": 4,
+      "reason": "A message could cite real purchases or transactions to appear trustworthy.",
+      "distinct_slots": [
+        {
+          "property": "P07",
+          "allow": [
+            "email_addresses",
+            "phone_numbers"
+          ]
+        },
+        {
+          "property": "P11",
+          "allow": [
+            "order_history",
+            "purchase_details",
+            "transaction_history",
+            "payment_history"
+          ]
+        }
+      ],
+      "extra_required_fact": null
+    },
+    {
+      "id": "T3",
+      "dimension": "targeting",
+      "floor": 4,
+      "reason": "A message could refer to a private appointment or upcoming trip.",
+      "distinct_slots": [
+        {
+          "property": "P07",
+          "allow": [
+            "email_addresses",
+            "phone_numbers"
+          ]
+        },
+        {
+          "property": "P20",
+          "allow": [
+            "appointments",
+            "itineraries"
+          ]
+        }
+      ],
+      "extra_required_fact": null
+    },
+    {
+      "id": "T4",
+      "dimension": "targeting",
+      "floor": 4,
+      "reason": "A message could impersonate a known family member or guardian.",
+      "distinct_slots": [
+        {
+          "property": "P07",
+          "allow": [
+            "email_addresses",
+            "phone_numbers"
+          ]
+        },
+        {
+          "property": "P12",
+          "allow": [
+            "family_relationships",
+            "guardian_information",
+            "household_members"
+          ]
+        }
+      ],
+      "extra_required_fact": "identified_related_person"
+    },
+    {
+      "id": "I1",
+      "dimension": "identity",
+      "floor": 3,
+      "reason": "A name and birth date make it easier to distinguish a person from others with a similar name.",
+      "distinct_slots": [
+        {
+          "property": "P01",
+          "allow": [
+            "names"
+          ]
+        },
+        {
+          "property": "P02",
+          "allow": [
+            "dates_of_birth"
+          ]
+        }
+      ],
+      "extra_required_fact": null
+    },
+    {
+      "id": "I2",
+      "dimension": "identity",
+      "floor": 4,
+      "reason": "A name, date of birth and confirmed home address form a detailed identity profile.",
+      "distinct_slots": [
+        {
+          "property": "P01",
+          "allow": [
+            "names"
+          ]
+        },
+        {
+          "property": "P02",
+          "allow": [
+            "dates_of_birth"
+          ]
+        },
+        {
+          "property": "P10",
+          "allow": [
+            "postal_addresses",
+            "billing_addresses",
+            "shipping_addresses"
+          ]
+        }
+      ],
+      "extra_required_fact": "home_address"
+    },
+    {
+      "id": "I3",
+      "dimension": "identity",
+      "floor": 5,
+      "reason": "The linked identity record is explicitly reported sufficient for fraudulent identity verification.",
+      "distinct_slots": [
+        {
+          "property": "P01",
+          "allow": [
+            "names"
+          ]
+        },
+        {
+          "property": "P02",
+          "allow": [
+            "dates_of_birth"
+          ]
+        },
+        {
+          "property": "P02",
+          "allow": [
+            "passports",
+            "drivers_licenses",
+            "national_id_numbers"
+          ]
+        }
+      ],
+      "extra_required_fact": "sufficient_for_identity_misuse"
+    },
+    {
+      "id": "S1",
+      "dimension": "safety",
+      "floor": 4,
+      "reason": "A precise place and schedule could reveal where a person will be at a specific time.",
+      "distinct_slots": [
+        {
+          "property": "P10",
+          "allow": [
+            "postal_addresses",
+            "work_locations",
+            "precise_coordinates"
+          ]
+        },
+        {
+          "property": "P20",
+          "allow": [
+            "calendars",
+            "itineraries",
+            "time_sheets"
+          ]
+        }
+      ],
+      "extra_required_fact": "specific_upcoming_presence"
+    },
+    {
+      "id": "W1",
+      "dimension": "work",
+      "floor": 4,
+      "reason": "The linked records associate an employee with private disciplinary information.",
+      "distinct_slots": [
+        {
+          "property": "P14",
+          "allow": [
+            "employee_ids",
+            "employer_names"
+          ]
+        },
+        {
+          "property": "P13",
+          "allow": [
+            "employee_discipline"
+          ]
+        }
+      ],
+      "extra_required_fact": "identifiable_employee"
+    },
+    {
+      "id": "A1",
+      "dimension": "account",
+      "floor": 5,
+      "reason": "The report confirms that the linked material granted account access.",
+      "distinct_slots": [
+        {
+          "property": "P03",
+          "allow": [
+            "usernames",
+            "email_addresses",
+            "account_ids"
+          ]
+        },
+        {
+          "property": "P04",
+          "allow": [
+            "passwords",
+            "login_pins"
+          ]
+        }
+      ],
+      "extra_required_fact": "direct_account_access"
+    },
+    {
+      "id": "F1",
+      "dimension": "financial",
+      "floor": 5,
+      "reason": "The report confirms that the linked payment details enabled unauthorized payment.",
+      "distinct_slots": [
+        {
+          "property": "P08",
+          "allow": [
+            "payment_card_numbers"
+          ]
+        },
+        {
+          "property": "P09",
+          "allow": [
+            "card_security_codes",
+            "card_pins"
+          ]
+        }
+      ],
+      "extra_required_fact": "confirmed_payment_capability"
+    },
+    {
+      "id": "O1",
+      "dimension": "organization",
+      "floor": 5,
+      "reason": "The report confirms that the exposed credential granted privileged access to the linked system.",
+      "distinct_slots": [
+        {
+          "property": "P16",
+          "allow": [
+            "cloud_credentials",
+            "database_credentials",
+            "service_account_secrets",
+            "api_keys"
+          ]
+        },
+        {
+          "property": "P18",
+          "allow": [
+            "configuration_files",
+            "internal_urls",
+            "infrastructure_diagrams"
+          ]
+        }
+      ],
+      "extra_required_fact": "confirmed_privileged_access"
+    },
+    {
+      "id": "P1",
+      "dimension": "privacy",
+      "floor": 4,
+      "reason": "An identified person can be associated with a sensitive private service.",
+      "distinct_slots": [
+        {
+          "property": "P01",
+          "allow": [
+            "names"
+          ]
+        },
+        {
+          "property": "P11",
+          "allow": [
+            "subscriptions",
+            "purchase_details"
+          ]
+        }
+      ],
+      "extra_required_fact": "sensitive_affiliation"
+    }
+  ]
+}

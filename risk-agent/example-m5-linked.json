@@ -1,0 +1,11 @@
+{
+  "incident_id": "m5-synthetic",
+  "domain": "example.com",
+  "reports": [
+    {
+      "id": "A",
+      "title": "Public notice A",
+      "text": "Each exposed record contained one customer’s email address and order history."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "incident_id": "synthetic-04",
+  "domain": "example.com",
+  "reports": [
+    {
+      "id": "A",
+      "title": "Service notice",
+      "text": "Customer email addresses and salted password hashes were exposed. Phone numbers were not exposed."
+    },
+    {
+      "id": "B",
+      "title": "Independent report on the same incident",
+      "text": "Phone numbers were exposed. Passport numbers may have been accessed."
+    },
+    {
+      "id": "C",
+      "title": "Company update",
+      "text": "We confirmed the exposure of session cookies. Bank account numbers were not exposed."
+    }
+  ]
+}

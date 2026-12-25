@@ -1,0 +1,451 @@
+{
+  "schema_version": "4.0",
+  "incident_id": "m5-synthetic",
+  "domain": "example.com",
+  "mode": "offline_fixture",
+  "activity": [
+    "read_report A",
+    "finish"
+  ],
+  "evidence": [
+    {
+      "id": "A",
+      "form": "none",
+      "verdict": "unclear",
+      "quote": ""
+    }
+  ],
+  "unread_ids": [],
+  "status": "needs_review",
+  "assessment": {
+    "status": "draft",
+    "categories": {
+      "credentials": {
+        "label": "Credentials",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "authentication": {
+        "label": "Authentication and account recovery",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "contact": {
+        "label": "Contact information",
+        "verdict": "exposed",
+        "source_ids": [
+          "A"
+        ],
+        "needs_review": false,
+        "types": {
+          "email_addresses": {
+            "label": "Email addresses",
+            "verdict": "exposed",
+            "needs_review": false,
+            "source_ids": [
+              "A"
+            ],
+            "details": [
+              "email address"
+            ],
+            "forms": [],
+            "evidence": [
+              {
+                "source_id": "A",
+                "passage": 1,
+                "start": 0,
+                "end": 77,
+                "quote": "Each exposed record contained one customer’s email address and order history.",
+                "term": "email address",
+                "verdict": "exposed",
+                "form": "none"
+              }
+            ]
+          }
+        }
+      },
+      "identity": {
+        "label": "Personal identity",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "government": {
+        "label": "Government identifiers and documents",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "financial": {
+        "label": "Banking and financial records",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "payments": {
+        "label": "Payments and cards",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "health": {
+        "label": "Health and medical information",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "insurance": {
+        "label": "Insurance and claims",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "biometrics": {
+        "label": "Biometrics and genetics",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "sensitive": {
+        "label": "Sensitive personal attributes",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "family": {
+        "label": "Family, dependants and minors",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "education": {
+        "label": "Education",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "employment": {
+        "label": "Employment and payroll",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "location": {
+        "label": "Location and movement",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "travel": {
+        "label": "Travel and vehicles",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "communications": {
+        "label": "Private communications",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "content": {
+        "label": "User files and stored content",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "social": {
+        "label": "Profiles and social activity",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "devices": {
+        "label": "Devices and network identifiers",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "online": {
+        "label": "Online behavior and tracking",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "commerce": {
+        "label": "Customer and purchase records",
+        "verdict": "exposed",
+        "source_ids": [
+          "A"
+        ],
+        "needs_review": false,
+        "types": {
+          "order_history": {
+            "label": "Order history",
+            "verdict": "exposed",
+            "needs_review": false,
+            "source_ids": [
+              "A"
+            ],
+            "details": [
+              "order history"
+            ],
+            "forms": [],
+            "evidence": [
+              {
+                "source_id": "A",
+                "passage": 1,
+                "start": 0,
+                "end": 77,
+                "quote": "Each exposed record contained one customer’s email address and order history.",
+                "term": "order history",
+                "verdict": "exposed",
+                "form": "none"
+              }
+            ]
+          }
+        }
+      },
+      "legal": {
+        "label": "Legal and public service records",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "physical_security": {
+        "label": "Physical access and surveillance",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "secrets": {
+        "label": "Developer and service secrets",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "infrastructure": {
+        "label": "Infrastructure and software",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "business": {
+        "label": "Business and commercial information",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "ai_systems": {
+        "label": "AI and machine learning assets",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      },
+      "unmapped": {
+        "label": "Other explicitly named data",
+        "verdict": "not_mentioned",
+        "source_ids": [],
+        "needs_review": false,
+        "types": {}
+      }
+    },
+    "by_verdict": {
+      "exposed": [
+        "email_addresses",
+        "order_history"
+      ],
+      "ruled_out": [],
+      "unclear": [],
+      "conflicting": []
+    },
+    "review_fields": [],
+    "report_ids": [
+      "A"
+    ]
+  },
+  "reason": "No explicit statement",
+  "risk": {
+    "policy_version": "M5-1.0",
+    "status": "draft",
+    "primary": "current",
+    "current": {
+      "individual": {
+        "level": 4,
+        "band": "High",
+        "dimensions": {
+          "account": 2,
+          "identity": 2,
+          "financial": null,
+          "targeting": 4,
+          "privacy": 3,
+          "safety": null,
+          "work": null
+        },
+        "reason": null
+      },
+      "organization": {
+        "level": null,
+        "band": null,
+        "dimensions": {
+          "organization": null
+        },
+        "reason": "insufficient_evidence"
+      },
+      "basis_indices": [
+        0,
+        1,
+        2
+      ]
+    },
+    "original": {
+      "individual": {
+        "level": 4,
+        "band": "High",
+        "dimensions": {
+          "account": 2,
+          "identity": 2,
+          "financial": null,
+          "targeting": 4,
+          "privacy": 3,
+          "safety": null,
+          "work": null
+        },
+        "reason": null
+      },
+      "organization": {
+        "level": null,
+        "band": null,
+        "dimensions": {
+          "organization": null
+        },
+        "reason": "insufficient_evidence"
+      },
+      "basis_indices": [
+        0,
+        1,
+        2
+      ]
+    },
+    "basis": [
+      {
+        "fields": [
+          "email_addresses"
+        ],
+        "scores": {
+          "account": 2,
+          "identity": 2,
+          "targeting": 3,
+          "privacy": 2
+        },
+        "reason": "Email addresses — policy baseline",
+        "citations": [
+          {
+            "source_id": "A",
+            "passage": 1,
+            "term": "email address"
+          }
+        ]
+      },
+      {
+        "fields": [
+          "order_history"
+        ],
+        "scores": {
+          "targeting": 3,
+          "privacy": 3
+        },
+        "reason": "Order history — policy baseline",
+        "citations": [
+          {
+            "source_id": "A",
+            "passage": 1,
+            "term": "order history"
+          }
+        ]
+      },
+      {
+        "fields": [
+          "email_addresses",
+          "order_history"
+        ],
+        "rule": "T2",
+        "scores": {
+          "targeting": 4
+        },
+        "reason": "A message could cite real purchases or transactions to appear trustworthy.",
+        "citations": [
+          {
+            "source_id": "A",
+            "passage": 1,
+            "quote": "Each exposed record contained one customer’s email address and order history.",
+            "start": 0,
+            "end": 77,
+            "relationship": "linked",
+            "members": [
+              "p1_email_addresses",
+              "p1_order_history"
+            ],
+            "method": "explicit_scope"
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "fields": [
+          "email_addresses",
+          "order_history"
+        ],
+        "state": "linked",
+        "citations": [
+          {
+            "source_id": "A",
+            "passage": 1,
+            "quote": "Each exposed record contained one customer’s email address and order history.",
+            "start": 0,
+            "end": 77,
+            "relationship": "linked",
+            "members": [
+              "p1_email_addresses",
+              "p1_order_history"
+            ],
+            "method": "explicit_scope"
+          }
+        ]
+      }
+    ],
+    "updates": [],
+    "scenarios": [],
+    "conditional_rules": [],
+    "review_reasons": []
+  }
+}
