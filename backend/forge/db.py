@@ -68,7 +68,7 @@ def migrate(reset=False):
                 c.execute(
                     (ROOT / "migrations" / f"{file}.sql").read_text(encoding="utf8")
                 )
-        for file in ("002", "003"):
+        for file in ("002", "003", "004"):
             c.execute((ROOT / f"migrations/{file}.sql").read_text(encoding="utf8"))
 
 

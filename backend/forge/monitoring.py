@@ -115,11 +115,17 @@ def queue_candidates(c):
         ON CONFLICT DO NOTHING""")
 
 
-def review_pending(model, limit=5):
+def retry_reviews(ids):
+    if ids:
+        review_pending(classifier(), limit=len(ids), retry_ids=ids)
+
+
+def review_pending(model, limit=5, retry_ids=None):
     """Lease one public candidate at a time. Never hold DB locks during inference."""
     stats = {"calls": 0, "validated": 0, "fallbacks": 0}
     if not model:
         return stats
+    retry_ids = list(retry_ids) if retry_ids is not None else None
     for _ in range(limit):
         with db() as c:
             row = c.execute(
@@ -133,17 +139,21 @@ def review_pending(model, limit=5):
                   AND (%s=false OR (e.external_id='ParentDemo' AND s.canonical_domain='notes.example'))
                   AND (%s OR EXISTS(SELECT FROM watchlist w WHERE w.service_id=s.id
                     AND i.published_at>=w.created_at-interval '90 days'))
-                  AND m.review_attempts<3 AND m.review_after<=now()
+                  AND ((%s::uuid[] IS NULL AND m.review_attempts<3 AND m.review_after<=now()
+                      AND m.review_error IS DISTINCT FROM 'configuration_error')
+                    OR (m.id=ANY(%s::uuid[]) AND m.review_error IS NOT NULL))
                 ORDER BY i.published_at DESC,m.id LIMIT 1 FOR UPDATE OF m SKIP LOCKED""",
-                (SOURCE, LOCAL, LOCAL),
+                (SOURCE, LOCAL, LOCAL, retry_ids, retry_ids),
             ).fetchone()
             if not row:
                 break
             lease = c.execute(
-                """UPDATE matches SET review_attempts=review_attempts+1,
+                """UPDATE matches SET review_attempts=review_attempts+1,review_error=NULL,
                 review_after=now()+interval '15 minutes' WHERE id=%s RETURNING review_attempts""",
                 (row["id"],),
             ).fetchone()["review_attempts"]
+        if retry_ids is not None:
+            retry_ids.remove(row["id"])
         stats["calls"] += 1
         evidence = {
             "id": row["eid"],
@@ -154,17 +164,37 @@ def review_pending(model, limit=5):
             evidence["excerpt"] = row["title"] + " — " + evidence["excerpt"]
         candidates = [{"id": row["sid"], "name": row["display_name"]}]
         quotes = []
-        reason = assess(evidence, candidates, model, quotes)[row["sid"]]
+        error = "model_error"
+
+        def classify(payload):
+            nonlocal error
+            try:
+                return model(payload)
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code in (401, 403, 404):
+                    error = "configuration_error"
+                elif exc.response.status_code == 429 or exc.response.status_code >= 500:
+                    error = "provider_busy"
+                raise
+            except (httpx.TransportError, TimeoutError, OSError):
+                error = "network_error"
+                raise
+
+        reason = assess(evidence, candidates, classify, quotes)[row["sid"]]
         accepted = reason != "ambiguous_product"
         with db() as c:
             changed = c.execute(
-                """UPDATE matches m SET method=%s,decision=%s,reason_code=%s,reviewed_at=now(),quote=%s
+                """UPDATE matches m SET method=%s,decision=%s,reason_code=%s,reviewed_at=CASE WHEN %s THEN now() END,
+              review_error=%s,reviewer=%s,quote=%s
               FROM incidents i WHERE m.id=%s AND m.incident_id=i.id AND m.revision=i.revision
               AND i.state='active' AND m.method='candidate' AND m.review_attempts=%s""",
                 (
                     "model_review" if accepted else "candidate",
                     "unrelated" if reason == "explicit_exclusion" else "review",
                     reason,
+                    accepted,
+                    None if accepted else error,
+                    terra.MODEL if model is terra.predict else "external classifier",
                     quotes[0] if quotes else None,
                     row["id"],
                     lease,

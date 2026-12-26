@@ -109,4 +109,8 @@ def assess(job):
     inc = inputs(job)
     if len(inc['reports']) > 3:
         return hold(job), 'source_limit'
-    return project(job, analyze_incident(inc, mode='openai', service_name=job['service']['name']))
+    result = analyze_incident(inc, mode='openai', service_name=job['service']['name'])
+    # No valid finish means the tool protocol failed, not a judgment about evidence.
+    if result['activity'][-1:] != ['finish'] or result['risk']['status']=='unavailable':
+        raise RuntimeError('Incomplete model tool sequence')
+    return project(job, result)

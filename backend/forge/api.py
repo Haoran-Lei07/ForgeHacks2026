@@ -263,7 +263,10 @@ def scan(
     watch_id: UUID | None = None,
     uid=Depends(user),
 ):
+    from .monitoring import retry_reviews
     from .source import refresh
+
+    retry_ids = []
 
     with db() as c:
         lock(c, uid)
@@ -285,15 +288,29 @@ def scan(
             raise HTTPException(404)
         if retry_failed:
             c.execute("SELECT pg_advisory_xact_lock(92175)")
-            c.execute(
+            scheduled = c.execute(
                 """UPDATE analysis_jobs SET state='obsolete' WHERE id IN (
               SELECT j.id FROM analysis_jobs j JOIN matches m ON m.id=j.match_id
               JOIN watchlist w ON w.service_id=m.service_id JOIN check_items ci ON ci.watch_id=w.id
               WHERE ci.check_id=%s AND j.state='failed' AND j.engine=%s
               ORDER BY j.queued_at LIMIT 3)""",
                 (check_id, engine()),
-            )
+            ).rowcount
+            retry_ids = [
+                row["id"]
+                for row in c.execute(
+                    """
+                SELECT m.id FROM matches m JOIN incidents i ON i.id=m.incident_id AND m.revision=i.revision
+                JOIN watchlist w ON w.service_id=m.service_id JOIN check_items ci ON ci.watch_id=w.id
+                WHERE ci.check_id=%s AND m.method='candidate' AND m.review_error IS NOT NULL
+                AND i.state='active' AND i.published_at>=w.created_at-interval '90 days'
+                ORDER BY m.matched_at LIMIT %s""",
+                    (check_id, 3 - scheduled),
+                )
+            ]
     bg.add_task(refresh)
+    if retry_ids:
+        bg.add_task(retry_reviews, retry_ids)
     return {"check_id": check_id, "watch_count": n}
 
 

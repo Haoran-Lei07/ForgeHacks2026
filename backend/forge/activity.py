@@ -23,11 +23,15 @@ def snapshot(c, uid):
     WITH activity AS (
         SELECT w.id watch_id,coalesce(j.payload_json->'incident'->>'title',i.title) title,
           m.revision, m.method, m.reason_code reason,m.quote,e.source,j.engine,
+          CASE WHEN e.source='hibp' AND m.decision='confirmed' AND i.state='active'
+            AND m.revision=i.revision AND j.state='held' AND j.report_json->>'status'='unclear'
+            THEN e.external_id END bulletin_id,
           CASE WHEN i.state='withdrawn' THEN 'withdrawn'
                WHEN j.state='obsolete' OR m.revision<>i.revision OR j.engine<>%s THEN 'superseded'
+               WHEN m.review_error IS NOT NULL THEN 'failed'
                WHEN j.state='held' AND j.report_json->>'status'='rejected' THEN 'rejected'
                ELSE coalesce(j.state,m.decision) END state,
-          j.error_code error,a.status feedback,e.retrieved_at detected,m.matched_at matched,
+          coalesce(j.error_code,m.review_error) error,m.reviewer,a.status feedback,e.retrieved_at detected,m.matched_at matched,
           m.reviewed_at reviewed,j.queued_at queued,j.started_at started,j.finished_at finished,a.created_at delivered
         FROM watchlist w JOIN matches m ON m.service_id=w.service_id
         JOIN incidents i ON i.id=m.incident_id JOIN evidence e ON e.id=m.evidence_ids[1]

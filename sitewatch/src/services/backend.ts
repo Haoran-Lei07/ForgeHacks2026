@@ -1,9 +1,17 @@
 import type { BackendState, DemoUser, Incident, Site, Status, WatchState } from '../types'
 import { createForgeClient, ForgeError, type Alert, type Origin } from './forgeClient'
 
+// The feed can only supply a catalog identifier, never the link destination.
+export function bulletinUrl(id?:string|null):string|null{
+  if(!id||!/^[A-Za-z0-9_-]+$/.test(id))return null
+  return 'https://haveibeenpwned.com/Breach/'+id
+}
+
 export const API_ORIGIN = 'http://127.0.0.1:8000'
 export const apiFor = (user: DemoUser) => createForgeClient(API_ORIGIN, () => user)
+class ModeChanged extends Error {}
 export function friendlyError(error: unknown): string {
+  if(error instanceof ModeChanged)return error.message
   if (error instanceof ForgeError) {
     const messages: Record<number, string> = {
       401: 'Backend identity not accepted. Reconnect to the local demo.',
@@ -39,8 +47,9 @@ export function mapAlert(alert: Alert, domain: string): Incident {
 }
 function statusFor(incidents: Incident[]): Status {
   // Feedback acknowledges an alert; it does not establish remediation.
-  if (incidents.some(i => i.severity === 'Critical' || i.severity === 'High')) return 'At risk'
-  if (incidents.length) return 'Needs attention'
+  const relevant=incidents.filter(i=>i.feedback!=='not_relevant')
+  if (relevant.some(i => i.severity === 'Critical' || i.severity === 'High')) return 'At risk'
+  if (relevant.length) return 'Needs attention'
   return 'Monitoring'
 }
 export function newBackend(user: DemoUser): BackendState {
@@ -72,6 +81,10 @@ export async function fetchSnapshot(state: WatchState): Promise<WatchState> {
     if (cursor && seen.has(cursor)) throw new Error('Invalid inbox cursor')
     if (cursor) seen.add(cursor)
   } while (cursor)
+  // A restart in another mode can happen between the two reads.
+  if(watchlist.monitoring && alerts.some(a=>a.engine!==watchlist.monitoring?.engine)) {
+    throw new ModeChanged('Monitoring mode changed. Refresh to load the matching inbox.')
+  }
   const watches = new Map(watchlist.items.map(w => [w.id, w]))
   const incidents = alerts.flatMap(a => {
     const watch = watches.get(a.watch_id)

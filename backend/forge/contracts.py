@@ -139,6 +139,8 @@ class Decision(Strict):
     detected: datetime
     matched: datetime
     reviewed: datetime | None
+    bulletin_id: str | None
+    reviewer: str | None
     queued: datetime | None
     started: datetime | None
     finished: datetime | None

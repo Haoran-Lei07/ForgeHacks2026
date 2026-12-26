@@ -1,3 +1,4 @@
+import { bulletinUrl } from '../services/backend'
 import benchmark from '../evaluation.json'
 import { useState } from 'react'
 import type { Site } from '../types'
@@ -12,18 +13,25 @@ const labels:Record<string,string>={
   failed:'Technical failure', completed:'Verified', unrelated:'Excluded',
   superseded:'Replaced · history only', withdrawn:'Withdrawn · history only',
 }
-function Timeline({item,domain}:{item:Decision,domain:string}){
+function Timeline({item,site}:{item:Decision,site?:Site}){
+  const domain=site?.domain??'Tracked service'
+  const bulletin=item.state==='held'&&item.source==='hibp'?bulletinUrl(item.bulletin_id):null
   const steps=[
     ['Evidence retrieved',item.detected],['Service matched',item.matched],
-    ['Candidate reviewed',item.reviewed],['Queued',item.queued],
+    ['Candidate reviewed'+(item.reviewer?' by '+item.reviewer:''),item.reviewed],['Queued',item.queued],
     ['Dispatched',item.started],['Analysis finished',item.finished],['Added to inbox',item.delivered],
   ].filter(([,date])=>date)
   return <details className="decision">
     <summary><strong>{domain}</strong> · {item.title} · v{item.revision} <span>{labels[item.state]??item.state}</span></summary>
     <p>{item.source==='hibp'?'Have I Been Pwned':'Fictional evidence'} · {item.method.replaceAll('_',' ')} · {item.reason.replaceAll('_',' ')}</p>
+    {bulletin&&<p>The catalog lists this service. The report is under review and personal exposure is unknown.{' '}
+      <a href={bulletin} target="_blank" rel="noopener noreferrer">Read the public notice on Have I Been Pwned</a>
+    </p>}
     {item.quote&&<blockquote>“{item.quote}”</blockquote>}
-    {item.engine&&<p>Analysis · {item.engine}</p>}
-    {item.error&&<p role="alert">{item.error.replaceAll('_',' ')}. {item.error==='configuration_error'?'Check the service credentials and model permissions.':''}</p>}
+    {item.engine&&<p>Analysis · {item.engine.startsWith('mock/')?'Simulated report':item.engine}</p>}
+    {site && item.finished && item.state==='completed' && Date.parse(site.addedAt)>Date.parse(item.finished)&&
+      <p>Reused a previously verified report for this service.</p>}
+    {item.error&&<p role="alert">{item.method==='candidate'?'Monitoring Agent':'Risk Agent'} · {item.error.replaceAll('_',' ')}. {item.error==='configuration_error'?'Check the service credentials and model permissions.':item.error==='daily_limit'?'Wait until the next UTC day before retrying.':''}</p>}
     <ol>{steps.map(([label,date])=><li key={label}>{label} · {new Date(date!).toLocaleString()}</li>)}</ol>
     {item.feedback&&<p>Inbox status · {item.feedback.replaceAll('_',' ')}</p>}
   </details>
@@ -46,7 +54,7 @@ export function MonitoringPanel({data,sites}:{data:Monitoring,sites:Site[]}){
     {!!data.failed&&<button className="btn secondary" disabled={busy} onClick={()=>run(()=>siteWatch.requestCheck(undefined,true),'Retry requested.')}>Retry up to 3 failed analyses</button>}
     {!rows.length&&<p className="subtle">No matching decisions in recent activity.</p>}
     {rows.map((row,i)=><Timeline key={[row.watch_id,row.matched,row.queued,i].join(':')} item={row}
-      domain={sites.find(s=>s.watchId===row.watch_id)?.domain??'Tracked service'}/>)}
+      site={sites.find(s=>s.watchId===row.watch_id)}/>)}
     <details className="decision">
       <summary>Evaluation · {benchmark.cases} fictional cases · {benchmark.measured}</summary>
       <p>Domain matching benchmark. Confirmed matches require an exact domain or a verified alias.</p>

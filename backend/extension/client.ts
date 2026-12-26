@@ -1,7 +1,7 @@
 /** Framework-independent client. Supply a fresh access token for each request. */
 export type Decision = {
   watch_id: string; title: string; revision: number; state: string
-  method: string; reason: string; source: string
+  method: string; bulletin_id?: string | null; reviewer?: string | null; reason: string; source: string
   quote: string | null; engine: string | null; error: string | null; feedback: string | null
   detected: string; matched: string; reviewed: string | null; queued: string | null
   started: string | null; finished: string | null; delivered: string | null

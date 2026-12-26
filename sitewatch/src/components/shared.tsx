@@ -60,14 +60,20 @@ function BackendFeedback({state}:{state:WatchState}){
  const pending=Math.max(backend.monitoring?.pending??0,checks.reduce((sum,c)=>sum+(c?.pending_reports??0),0))
  const held=backend.monitoring?.held??checks.reduce((sum,c)=>sum+(c?.held_reports??0),0)
  const errors=backend.monitoring?.failed??checks.filter(c=>c?.failed_reports).length
+ const mode=backend.monitoring?.engine.split("/")[0]
  const failed=checks.some(c=>c?.status==='failed'||c?.status==='partial')
  return <>
+ {(mode==='mock'||mode==='demo')&&<div className="banner muted"><Shield size={17}/><span>
+   {mode==='mock'?'Simulated risk reports':'AI risk analysis'} · Fictional catalog only. Live breaches are not checked.
+ </span></div>}
+ {backend.monitoring?.classifier==='configuration_error'&&<div className="banner warning">Monitoring Agent credentials unavailable. Ambiguous matches need review.</div>}
+ {mode==='demo'&&backend.monitoring?.risk!=='connected'&&<div className="banner warning">Risk Agent unavailable. New reports may be delayed.</div>}
  {backend.error?<div className="banner warning"><AlertCircle size={17}/><span>{backend.error} Displaying last stored results.</span></div>:
  backend.sourceHealth!=='ok'?<div className="banner warning"><AlertCircle size={17}/><span>Security source {backend.sourceHealth}. Last successful source update: {relative(backend.lastSuccess)}. Absence of alerts does not mean a site is safe.</span></div>:null}
  {(working||pending>0)&&<div className="banner muted"><LoaderCircle className="spin" size={17}/><span>{working?'Matching incidents. ':''}{pending>0?pending+' report(s) awaiting analysis. ':''}The inbox will refresh automatically while open.</span></div>}
  {!!errors&&<div className="banner warning"><AlertTriangle size={17}/><span>{errors} technical failure(s). See the monitoring timeline before retrying.</span></div>}
  {backend.monitoring?.scheduler && backend.monitoring.scheduler!=='running'&&<div className="banner warning">Monitoring worker unavailable. Results may be out of date.</div>}
- {(held>0||failed)&&<div className="banner warning"><AlertTriangle size={17}/><span>{held>0?held+' report(s) held for review. ':''}{failed?'A check failed or partially completed.':''}</span></div>}
+ {(held>0||failed)&&<div className="banner warning"><AlertTriangle size={17}/><span>{held>0?held+' report(s) held for review. See Overview → Monitoring timeline. ':''}{failed?'A check failed or partially completed.':''}</span></div>}
  {!!backend.rejected?.length&&<div className="banner warning"><AlertCircle size={17}/><span>Rejected domains: {backend.rejected.join(', ')}</span></div>}
  </>
 }

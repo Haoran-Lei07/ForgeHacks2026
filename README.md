@@ -34,11 +34,19 @@ Backend tests reset the forge schema in the test database. The opt-in frontend i
 
 From backend with FORGE_MODE=test, run `python -m scripts.evaluate` for the local benchmark or add `--publish-benchmark` for four paid reviews of fictional notices and a new dashboard snapshot. Rebuild SiteWatch afterwards. Domain and alias matching determine recall. The model results measure candidate review separately. Eight cases cannot estimate production accuracy.
 
+## V3 verification
+
+Use the AI demo with a fresh disposable database and build the extension before running `node tests/extension-smoke.cjs` in sitewatch. Use the same opt-in environment as the browser test. This additionally checks the installed extension, storage, both decision paths and the popup. The cached report may be reused after the first test.
+
+For a real public source, run `python replay_public.py Adobe` from the root. Add `--analyze` for one billable Risk Agent analysis using Responses. This direct diagnostic uses a public catalog ID, creates a service-only job for that domain and checks the model response. It bypasses the worker budget, matching queue, subscription window and delivery. No user account is queried. No database or inbox is updated.
+
+The verifier requires every passage to match narrow exposure wording and every category to agree with the catalog. Ordinary public notices can be held even when the service clearly matches. Look under **Overview → Monitoring timeline → Under review** for a source link on an inconclusive HIBP report. A source link does not indicate verified exposure. Only verified reports reach Alerts. The `v2` suffix in engine IDs identifies the risk policy for cache compatibility, independently of the V3 app release.
+
 ## Live service boundary
 
 The browser starter uses fictional local identities. Production sign-in and hosted infrastructure are separate deployment work.
 
-1. Follow [backend setup](backend/README.md) for private Postgres and Supabase JWTs. Apply 001, 002 and 003 in order inside a transaction. Skip demo and seed SQL in production. Existing v1 installs need 002 and 003. Legacy jobs lack provenance and are superseded on reconciliation. Review potential paid reanalysis before switching modes.
+1. Follow [backend setup](backend/README.md) for private Postgres and Supabase JWTs. Apply 001, 002, 003 and 004 in order inside a transaction. Skip demo and seed SQL in production. Apply any missing migrations in sequence. V2 installs need 004. Legacy jobs lack provenance and are superseded on reconciliation. Review potential paid reanalysis before switching modes.
 2. Configure production with verified TLS, C_URL ending in `/internal/v1/analysis-jobs` and a private C_TOKEN of at least 32 characters. Configure the risk process separately with the same service token, RISK_MODE=live, RISK_API=responses, RISK_AGENT_API_KEY and an HTTPS C_CALLBACK ending in `/internal/v1/analysis-results`. Use one risk worker behind private TLS ingress. RISK_DAILY_JOBS limits attempts per UTC day per SQLite store (default 25). Provider spending limits apply separately.
 3. Run the authenticated API and `python -m forge.worker run --source hibp` with the same backend configuration. Exact domains and verified aliases qualify. Ambiguous notices need a mapped service and an opted-in monitoring provider. Contradictory, truncated or unsupported evidence stays under review. A catalog omission alone never withdraws a notice. Data from [Have I Been Pwned](https://haveibeenpwned.com/).
 4. Email is disabled by default. Configure SMTP_HOST, SMTP_FROM, SMTP_USER and SMTP_PASSWORD for implicit TLS on port 465 in the production worker and API environment. Use `GET /v1/notifications` and `POST /v1/notifications?minimum=high` with a verified account. Allowed values are off, medium, high and critical. Only new verified alerts qualify. Uncertain sends require operator review to avoid duplicates.

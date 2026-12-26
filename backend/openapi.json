@@ -894,6 +894,28 @@
             ],
             "title": "Reviewed"
           },
+          "bulletin_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulletin Id"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
           "queued": {
             "anyOf": [
               {
@@ -960,6 +982,8 @@
           "detected",
           "matched",
           "reviewed",
+          "bulletin_id",
+          "reviewer",
           "queued",
           "started",
           "finished",

@@ -53,6 +53,11 @@ class Bridge(unittest.TestCase):
             with service.closing(sqlite3.connect(service.DB)) as db, db:
                 self.assertFalse(service.reserve(db))
 
+    def test_invalid_model_output_is_a_technical_failure(self):
+        with patch("ai.model.choose_action",return_value=None):
+            with self.assertRaises(RuntimeError):
+                assess(self.job)
+
     def test_verify(self):
         r,why = project(self.job,self.result)
         REPORT.validate(r)

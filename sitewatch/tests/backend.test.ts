@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { bulletinUrl } from '../src/services/backend'
 import { siteWatch } from '../src/services/siteWatch'
 import { defaultState, demoState } from '../src/services/mockData'
 import type { Alert, Check } from '../src/services/forgeClient'
@@ -113,6 +114,7 @@ describe('Forge backend integration',()=>{
   await expect(siteWatch.markResolved(alert.id,false)).rejects.toThrow('does not support')
   await siteWatch.markNotRelevant(alert.id)
   expect((await siteWatch.getIncidents())[0].feedback).toBe('not_relevant')
+  expect((await siteWatch.getSites())[0].status).toBe('Monitoring')
   await siteWatch.deleteSites([watch.domain])
   expect(calls.some(c=>c.method==='DELETE'&&c.path==='/v1/watchlist/watch-a')).toBe(true)
   expect(await siteWatch.getSites()).toEqual([])
@@ -150,4 +152,11 @@ describe('Forge backend integration',()=>{
   expect(watches).toEqual([])
   expect(await siteWatch.getSites()).toEqual([])
  })
+})
+
+it('builds public notice links only on the HIBP domain',()=>{
+ expect(bulletinUrl('Adobe')).toBe('https://haveibeenpwned.com/Breach/Adobe')
+ for(const input of [null,'','..','//other.example','https://other.example','a%2fb','go?url=other']){
+  expect(bulletinUrl(input)).toBeNull()
+ }
 })

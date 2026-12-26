@@ -65,6 +65,23 @@ def reconcile():
             "UPDATE analysis_jobs SET state='obsolete' WHERE state<>'obsolete' AND engine<>%s",
             (engine(),),
         )
+        # Restore only final reports from this same engine and current revision.
+        # Keep original alert IDs and feedback across demo -> mock -> demo.
+        c.execute(
+            """WITH reusable AS (
+            SELECT DISTINCT ON (j.match_id) j.id
+            FROM analysis_jobs j JOIN matches m ON m.id=j.match_id
+            JOIN incidents i ON i.id=m.incident_id AND i.revision=m.revision
+            WHERE j.engine=%s AND j.state='obsolete' AND j.report_json IS NOT NULL
+            AND i.state='active' AND m.decision='confirmed'
+            AND NOT EXISTS(SELECT FROM analysis_jobs current_job
+                WHERE current_job.match_id=m.id AND current_job.state<>'obsolete')
+            ORDER BY j.match_id,j.finished_at DESC NULLS LAST,j.id
+        )
+        UPDATE analysis_jobs j SET state=CASE WHEN report_json->>'status'='verified'
+            THEN 'completed' ELSE 'held' END FROM reusable WHERE j.id=reusable.id""",
+            (engine(),),
+        )
         confirm_matches(c)
         queue_candidates(c)
         rows = c.execute("""SELECT m.id,m.method,m.reason_code,m.evidence_ids,i.id incident_id,i.title,i.revision,i.kind,

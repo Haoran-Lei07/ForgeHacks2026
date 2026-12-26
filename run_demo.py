@@ -21,7 +21,7 @@ sys.path.insert(0, str(BACK))
 
 
 def wait_ready(child, url, token):
-    for _ in range(120):
+    for _ in range(360):
         if child.poll() is not None:
             raise SystemExit("A service exited during startup. Check the error above.")
         try:
@@ -111,7 +111,12 @@ def main():
                 subprocess.Popen(
                     [sys.executable, "service.py"],
                     cwd=ROOT / "risk-agent",
-                    env=dict(common, RISK_AGENT_API_KEY=risk, RISK_API=args.risk_api),
+                    env=dict(
+                        common,
+                        RISK_AGENT_API_KEY=risk,
+                        RISK_API=args.risk_api,
+                        RISK_DAILY_JOBS=os.getenv("RISK_DAILY_JOBS", "25"),
+                    ),
                 )
             )
             wait_ready(children[-1], "http://127.0.0.1:8100/internal/v1/health", token)

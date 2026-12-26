@@ -624,7 +624,7 @@ def test_benchmark_separates_coverage_and_review():
 def test_feed_date_correction_and_older_snapshot():
     from forge.source import parse
 
-    first = fixtures()[0]
+    first = fixtures()[0] | {"Domain": "adobe.com"}
     corrected = first | {"AddedDate": "2020-01-01T00:00:00Z"}
     assert parse([first], False)[0]["digest"] != parse([corrected], False)[0]["digest"]
     assert sync(
@@ -645,3 +645,93 @@ def test_partial_check_recovers_and_timeline_sees_newer_notice():
     assert get("watchlist")["monitoring"]["pending"] == 2
     assert dispatch() == 2
     assert len(get("alerts")["items"]) == 2
+
+
+def test_switch_back_keeps_verified_report_and_feedback(monkeypatch):
+    add("notes.example")
+    dispatch()
+    alert = get("alerts")["items"][0]
+    client.patch(
+        "/v1/alerts/" + alert["id"], headers=A, json={"status": "resolved"}
+    ).raise_for_status()
+    monkeypatch.setenv("FORGE_ENGINE", "demo")
+    reconcile()
+    assert get("alerts")["items"] == []
+    monkeypatch.setenv("FORGE_ENGINE", "mock")
+    reconcile()
+    assert dispatch() == 0
+    assert get("alerts")["items"] == [dict(alert, status="resolved")]
+
+
+def test_classifier_failure_is_visible_and_recoverable(monkeypatch):
+    import httpx
+
+    from forge import monitoring
+
+    def denied(payload):
+        raise httpx.HTTPStatusError(
+            "denied",
+            request=httpx.Request("POST", "https://example.org"),
+            response=httpx.Response(401),
+        )
+
+    add("notes.example")
+    assert review_pending(denied)["fallbacks"] == 1
+
+    def candidate():
+        return next(
+            d
+            for d in get("watchlist")["monitoring"]["decisions"]
+            if d["method"] not in ("exact_domain", "verified_alias")
+        )
+
+    assert candidate()["error"] == "configuration_error"
+    assert candidate()["reviewed"] is None and candidate()["state"] == "failed"
+    assert not review_pending(denied)["calls"]
+    monkeypatch.setattr(monitoring, "classifier", lambda: answer_for)
+    assert client.post("/v1/checks?retry_failed=true", headers=A).status_code == 202
+    assert candidate()["method"] == "model_review"
+    assert candidate()["state"] == "review" and candidate()["error"] is None
+
+
+def test_filtered_out_unconfirmed_alias_and_failed_source():
+    add("notes.example")
+    records = fixtures()
+    records[1].update(
+        Name="new", Domain="not public", Description="Notes Example was not affected."
+    )
+    assert sync(lambda: records)
+    assert get("watchlist")["source_health"] == "partial"
+    assert not query("SELECT * FROM incidents WHERE external_id='new'")
+
+
+def test_fresh_report_status_survives_dead_worker():
+    from forge.runtime import beat
+
+    beat("risk", "connected")
+    beat("scheduler")
+    query("UPDATE worker_state SET beat=now()-interval '2 minutes' RETURNING name")
+    assert get("watchlist")["monitoring"]["risk"] == "offline"
+    assert get("watchlist")["monitoring"]["scheduler"] == "offline"
+
+
+def test_public_bulletin_is_scoped_and_never_a_verified_alert():
+    add("notes.example")
+    assert callback(report() | {"status": "unclear", "claims": []}).status_code == 200
+
+    def bulletins(user):
+        return [
+            d["bulletin_id"]
+            for d in get("watchlist", user)["monitoring"]["decisions"]
+            if d["bulletin_id"]
+        ]
+
+    assert bulletins(A) == []
+    query(
+        "UPDATE evidence SET source='hibp',external_id='Example' WHERE observed_domain='notes.example' RETURNING id"
+    )
+    assert bulletins(A) == ["Example"]
+    assert bulletins(B) == []
+    assert count("alerts") == 0
+    query("UPDATE incidents SET state='withdrawn' RETURNING id")
+    assert bulletins(A) == []

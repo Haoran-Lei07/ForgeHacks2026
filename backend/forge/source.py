@@ -117,6 +117,9 @@ def parse_one(r, demo):
         "classes": sorted(set(r["DataClasses"])),
         "state": "active" if active else "withdrawn",
     }
+    # A malformed host must not become an unscoped AI candidate.
+    if active and r["Domain"] not in (None, "") and not item["domain"]:
+        raise ValueError("invalid_domain")
     if (
         not item["title"]
         or not item["excerpt"]
