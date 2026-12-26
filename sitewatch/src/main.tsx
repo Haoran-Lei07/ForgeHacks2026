@@ -5,6 +5,8 @@ import Dashboard from './screens/Dashboard'
 import Onboarding from './screens/Onboarding'
 import Popup from './screens/Popup'
 import './styles.css'
+import AccountGate from './components/AccountGate'
+import {accounts} from './services/account'
 function App(){
  const {state,loading,reload}=useApp()
  const path=location.pathname
@@ -13,4 +15,5 @@ function App(){
  if(path.endsWith('onboarding.html')||!state.onboarded)return <Onboarding onDone={()=>{location.href='./dashboard.html'}}/>
  return <Dashboard/>
 }
-createRoot(document.getElementById('root')!).render(<React.StrictMode><AppProvider><App/></AppProvider></React.StrictMode>)
+const app=<AppProvider><App/></AppProvider>
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{accounts?<AccountGate>{app}</AccountGate>:app}</React.StrictMode>)

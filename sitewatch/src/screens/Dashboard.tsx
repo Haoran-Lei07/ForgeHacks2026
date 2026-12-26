@@ -1,9 +1,10 @@
+import { accounts, signOut } from '../services/account'
 import { apiFor } from '../services/backend'
 import { suggestion } from '../services/suggestions'
 import { MonitoringPanel } from '../components/MonitoringPanel'
 import { useEffect,useMemo,useState,type ReactNode } from 'react'
 import { Activity, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bell, Check, CheckCircle2, ChevronRight, CircleHelp, Database, Download, ExternalLink, Globe2, History, LayoutDashboard, ListFilter, LockKeyhole, Plus, Search, Settings as Gear, Shield, ShieldAlert, Trash2, X, AlertTriangle, Clock3 } from 'lucide-react'
-import type { DemoUser, Incident, Site, Status } from '../types'
+import type { Identity, DemoUser, Incident, Site, Status } from '../types'
 import { isExtension, siteWatch, urgentOrder } from '../services/siteWatch'
 import { Brand, CheckButton, ConfirmDialog, DemoNote, Feedback, formatDate, IncidentMeta, relative, SeverityBadge, severityList, SiteIcon, SourceLink, StatePanel, StatusBadge, statuses, ThemeToggle, Toggle, useApp } from '../components/shared'
 
@@ -11,6 +12,7 @@ const nav=[{key:'overview',label:'Overview',icon:LayoutDashboard},{key:'sites',l
 const go=(page:string)=>{location.hash=page}
 const statusIcon={'At risk':ShieldAlert,'Needs attention':AlertTriangle,'No known issues':CheckCircle2,'Not checked yet':CircleHelp,'Monitoring':Shield}
 const tone={'At risk':'red','Needs attention':'amber','No known issues':'grey','Not checked yet':'grey','Monitoring':'grey'}
+import { ReportPlan } from '../components/ReportPlan'
 function PageTitle({title,subtitle,action}:{title:string,subtitle:string,action?:ReactNode}){return <header className="page-title"><div><h1>{title}</h1><p>{subtitle}</p></div>{action&&<div className="page-action">{action}</div>}</header>}
 function Panel({title,action,children,description}:{title:string,action?:ReactNode,children:ReactNode,description?:string}){return <section className="card panel"><div className="panel-header"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{action}</div>{children}</section>}
 function IncidentRow({incident,showResolved=false}:{incident:Incident,showResolved?:boolean}){
@@ -75,10 +77,10 @@ function IncidentCard({incident,site,showSite=true}:{incident:Incident,site?:Sit
  {report&&!incident.resolved&&<button className="btn secondary" disabled={busy} onClick={()=>run(()=>siteWatch.markNotRelevant(incident.id),'Alert marked not relevant.')}>Not relevant</button>}
  </div>
  <p>{incident.description}</p>
- {report&&<><p className="subtle">Report confidence: {report.confidence}. Personal exposure: unknown. {incident.backendDemo?'Fictional incident.':''} {incident.engine&&('Analysis · '+incident.engine)}</p><ul className="report-claims">{report.claims.map((claim,i)=><li key={i}>{claim.text} <span className="subtle">[{claim.evidence_ids.map(id=>{const index=incident.sources?.findIndex(s=>s.id===id)??-1;return index>=0?'Evidence '+(index+1):'Evidence unavailable'}).join(', ')}]</span></li>)}</ul></>}
+ {report&&<><p className="subtle">Report confidence: {report.confidence}. Personal exposure: unknown. {incident.backendDemo?'Fictional incident.':''} {incident.engine&&('Analysis · '+incident.engine)}</p><ReportPlan key={report.revision} actions={report.actions}/><h4>Reported findings</h4><ul className="report-claims">{report.claims.map((claim,i)=><li key={i}>{claim.text} <span className="subtle">[{claim.evidence_ids.map(id=>{const index=incident.sources?.findIndex(s=>s.id===id)??-1;return index>=0?'Evidence '+(index+1):'Evidence unavailable'}).join(', ')}]</span></li>)}</ul></>}
  <div className="incident-facts"><div><span>Occurred</span><strong>{formatDate(incident.happenedAt)}</strong></div><div><span>Disclosed</span><strong>{formatDate(incident.disclosedAt)}</strong></div><div><span>Reported data classes</span><strong>{incident.dataExposed.join(', ')||'Not specified'}</strong></div></div>
  {site&&<div className="visit-note"><History size={17}/><span>{visitRelation(site,incident)}</span></div>}
- <div className="recommended"><h4>Recommended actions</h4><ul>{(report?.actions??actions[incident.type]).map((a,i)=><li key={i}>{a}</li>)}</ul></div>
+ {!report&&<ReportPlan actions={actions[incident.type]}/>}
  <div className="incident-bottom"><SourceLink incident={incident}/>{incident.resolved&&<span className="status-badge grey"><CheckCircle2 size={14}/> {incident.feedback==='not_relevant'?'Not relevant':report?'Acknowledged':'Resolved locally'}</span>}</div>
  </article>
 }
@@ -99,7 +101,7 @@ function Alerts(){
  return <><PageTitle title="Alerts" subtitle="Review reported incidents and choose what action to take."/><div className="card alerts-toolbar"><div className="tabs"><button className={!resolved?'active':''} aria-pressed={!resolved} onClick={()=>setResolved(false)}>Unresolved <span>{unresolved}</span></button><button className={resolved?'active':''} aria-pressed={resolved} onClick={()=>setResolved(true)}>Acknowledged <span>{(state?.incidents.length??0)-unresolved}</span></button></div><div className="filter-field"><ListFilter size={17}/><select aria-label="Severity filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="All">All severities</option>{severityList.map(s=><option key={s}>{s}</option>)}</select></div></div><div className="card alerts-list">{incidents.length?incidents.map(i=><IncidentCard key={i.id} incident={i} site={state?.sites.find(s=>s.domain===i.site)}/>):<StatePanel title={resolved?'No acknowledged alerts':'No unresolved alerts'} description={filter==='All'?'Alerts will appear here as appropriate.':'No alerts match this severity.'} action={filter!=='All'?<button className="btn secondary" onClick={()=>setFilter('All')}>Clear filter</button>:undefined}/>}</div></>
 }
 function SettingRow({title,description,children}:{title:string,description:string,children:ReactNode}){return <div className="setting-row"><div><h3>{title}</h3><p>{description}</p></div><div className="setting-control">{children}</div></div>}
-function MailPreferences({user}:{user:DemoUser}){
+function MailPreferences({user}:{user:Identity}){
  const {run,busy}=useApp()
  const [prefs,setPrefs]=useState<{available:boolean;minimum:string}>()
  useEffect(()=>{
@@ -122,16 +124,16 @@ function MailPreferences({user}:{user:DemoUser}){
  </SettingRow>
 }
 function SettingsPage(){
- const {state,run,busy}=useApp(),[domain,setDomain]=useState(''),[confirm,setConfirm]=useState<'delete'|'exclude'|'retention'|null>(null),[retention,setRetention]=useState<30|90|365|0>(90),[autoConsent,setAutoConsent]=useState(false),[user,setUser]=useState<DemoUser>(state?.backend?.user??'demo-a')
+ const {state,run,busy}=useApp(),[domain,setDomain]=useState(''),[confirm,setConfirm]=useState<'delete'|'exclude'|'retention'|null>(null),[retention,setRetention]=useState<30|90|365|0>(90),[autoConsent,setAutoConsent]=useState(false),[user,setUser]=useState<DemoUser>(accounts?'demo-a':state?.backend?.user as DemoUser??'demo-a')
  if(!state)return null
  const s=state.settings
  async function enableAutomatic(){if(await run(async()=>{if(!autoConsent)throw new Error('Consent is required.');if(!await siteWatch.requestAutomaticPermission())throw new Error('Tabs permission was declined.');await siteWatch.updateSettings({mode:'automatic',consented:true,paused:false})},'Automatic tracking enabled.'))setAutoConsent(false)}
  async function exportData(){const content=await siteWatch.exportData();const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='sitewatch-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  return <><PageTitle title="Settings" subtitle="Control how SiteWatch tracks, checks, and stores your domains."/>
- <Panel title="Backend connection" description="Connect to the local ForgeHacks backend using a fictional demo identity.">
+ {accounts?<Panel title="Account" description="Signing out clears this device’s watchlist cache and visit history. Your subscriptions stay on the server."><button className="btn secondary" disabled={busy} onClick={()=>void run(signOut)}>Sign out</button></Panel>:<Panel title="Backend connection" description="Connect to the local ForgeHacks backend using a fictional demo identity.">
  <SettingRow title="Local demo identity" description="Connecting or switching identities clears the current device cache and local visit history. It does not delete server subscriptions."><select className="field" aria-label="Local demo identity" value={user} onChange={e=>setUser(e.target.value as DemoUser)}><option value="demo-a">demo-a</option><option value="demo-b">demo-b</option></select><button className="btn primary" disabled={busy} onClick={()=>{if(state.backend?.user===user||window.confirm('Replace the local cache and visit history with this demo identity?'))void run(()=>siteWatch.connectBackend(user),'Connected to '+user)}}>{state.backend?.user===user?'Reconnect':state.backend?'Switch identity':'Connect'}</button></SettingRow>
  {state.backend?<SettingRow title="Disconnect" description="Clears this device’s active session and cache. Backend subscriptions are retained."><button className="btn secondary" disabled={busy} onClick={()=>{if(window.confirm('Disconnect and clear local cache?'))void run(()=>siteWatch.disconnectBackend(),'Disconnected.')}}>Sign out</button></SettingRow>:<SettingRow title="Fictional offline demo" description="Explore the original frontend without API requests."><button className="btn secondary" disabled={busy} onClick={()=>run(()=>siteWatch.loadDemo(),'Offline demo loaded.')}>Load demo</button></SettingRow>}
- </Panel>
+ </Panel>}
  <Panel title="Tracking & checks" description="Manage collection and security check preferences">
  <SettingRow title="Tracking method" description="Automatic visit collection requires consent and optional tabs access. New domains remain local suggestions until confirmed."><span className="status-badge grey">{s.mode==='automatic'?'Automatic':'Manual'}</span>{s.mode==='automatic'?<button className="btn secondary" onClick={()=>run(()=>siteWatch.disableAutomatic(),'Switched to manual tracking.')}>Use manual</button>:null}</SettingRow>
  {s.mode==='manual'&&<div className="settings-consent"><label className="consent"><input type="checkbox" checked={autoConsent} onChange={e=>setAutoConsent(e.target.checked)}/><span>I consent to storing visited public domains, visit times and day counts for sign-in and account pages locally, never full URL paths.</span></label><button className="btn primary" disabled={!autoConsent||busy} onClick={enableAutomatic}>Enable automatic tracking</button></div>}
@@ -161,5 +163,5 @@ export default function Dashboard(){
  const alertCount=state?.incidents.filter(i=>!i.resolved).length??0
  useEffect(()=>{document.title='SiteWatch — '+(page==='site'?'Site details':nav.find(n=>n.key===page)?.label??'Overview');document.getElementById('main-content')?.focus()},[page,domain])
  return <div className="dashboard"><a className="skip-link" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus()}}>Skip to main content</a><aside className="sidebar"><div className="sidebar-brand"><Brand/></div><nav aria-label="Main navigation">{nav.map(({key,label,icon:Icon})=><a className={'nav-item '+((page==='site'?'sites':page)===key?'active':'')} key={key} href={'#'+key} aria-current={(page==='site'?'sites':page)===key?'page':undefined}><Icon size={19}/><span>{label}</span>{key==='alerts'&&alertCount>0&&<span className="nav-count">{alertCount}</span>}</a>)}</nav><div className="sidebar-bottom"><div className="sidebar-privacy"><div className="privacy-icon"><LockKeyhole size={17}/></div><div><strong>Privacy first</strong><span>Only confirmed domains are sent.</span></div></div><div className="sidebar-preview">{!isExtension&&<a href="./popup.html" target="_blank" rel="noreferrer" className="text-link">Preview popup <ExternalLink size={14}/></a>}{!isExtension&&<a href="./onboarding.html" className="text-link">Onboarding <ArrowRight size={14}/></a>}</div></div></aside>
- <div className="dashboard-body"><header className="topbar"><div className="breadcrumb"><Shield size={18}/><span>SiteWatch</span><ChevronRight size={15}/><strong>{page==='site'?'Site details':nav.find(n=>n.key===page)?.label}</strong></div><div className="topbar-right"><DemoNote/><ThemeToggle/></div></header><main id="main-content" className="main-content" tabIndex={-1}><Feedback/>{page==='overview'?<Overview/>:page==='sites'?<Sites initialStatus={filter}/>:page==='site'?<SiteDetail key={domain} domain={domain}/>:page==='alerts'?<Alerts/>:<SettingsPage/>}<footer className="main-footer">“No known issues” is not a guarantee of security. Backend demo data is fictional; monitoring is not a security guarantee.</footer></main></div></div>
+ <div className="dashboard-body"><header className="topbar"><div className="breadcrumb"><Shield size={18}/><span>SiteWatch</span><ChevronRight size={15}/><strong>{page==='site'?'Site details':nav.find(n=>n.key===page)?.label}</strong></div><div className="topbar-right"><DemoNote/><ThemeToggle/></div></header><main id="main-content" className="main-content" tabIndex={-1}><Feedback/>{page==='overview'?<Overview/>:page==='sites'?<Sites initialStatus={filter}/>:page==='site'?<SiteDetail key={domain} domain={domain}/>:page==='alerts'?<Alerts/>:<SettingsPage/>}<footer className="main-footer">“No known issues” is not a guarantee of security. Monitoring may miss incidents.</footer></main></div></div>
 }

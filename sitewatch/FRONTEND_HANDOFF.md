@@ -1,5 +1,7 @@
 # SiteWatch — Frontend Handoff
 
+See the [V4.1 report handoff](REPORT_HANDOFF.md) for inbox changes, the standalone fictional preview and pending API work.
+
 **Project:** ForgeHacks 2026  
 **Integration branch:** `feature/frontend-backend-merge`  
 **Scope:** `sitewatch/` only  
@@ -120,7 +122,7 @@ flowchart TD
 - Only the normalized confirmed hostname, origin and necessary API metadata are transmitted. Full URLs, path/query data, visit timestamps, passwords, account flags and browsing history remain local.
 - Switching identities and signing out clear the local connected cache; sign-out does not delete server subscriptions.
 - Source health and evidence are displayed without implying that a user was personally breached or that a site is safe.
-- The local host permission is limited to loopback; the client uses port 8000. Production authentication and secure hosted API configuration are not implemented.
+- The local host permission is limited to loopback; the client uses port 8000. The separate [account build](ACCOUNTS.md) targets an HTTPS API with Supabase login.
 
 ## 6. How to run
 
@@ -208,7 +210,7 @@ See the frontend README for exact browser-test configuration.
 |---|---|
 | P0 | Complete manual installed-extension test, including tabs permission, active-tab detection, local candidates and popup-to-dashboard navigation. |
 | P0 | Rehearse the full demo with the team's current backend/agent integration; report API mismatches. |
-| P1 | Replace demo identities with the agreed production authentication/token lifecycle if required. |
+| P1 | Validate account login, refresh and isolation against staging. See [ACCOUNTS.md](ACCOUNTS.md). |
 | P2 | Implement notifications, configurable scheduling or CSV import UI only after corresponding requirements and interfaces are agreed. |
 
 ## 9. Instructions for developers and AI coding assistants

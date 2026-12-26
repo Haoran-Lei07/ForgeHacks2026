@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AlertCircle, AlertTriangle, ArrowUpRight, CheckCircle2, CircleHelp, Clock3, Globe2, LoaderCircle, Moon, PauseCircle, Shield, ShieldAlert, Sun, WifiOff, X } from 'lucide-react'
 import type { Incident, Severity, Site, Status, WatchState } from '../types'
+import { accounts } from '../services/account'
 import { siteWatch } from '../services/siteWatch'
 
 export const statuses:Status[]=['At risk','Needs attention','No known issues','Monitoring','Not checked yet']
@@ -67,7 +68,7 @@ function BackendFeedback({state}:{state:WatchState}){
    {mode==='mock'?'Simulated risk reports':'AI risk analysis'} · Fictional catalog only. Live breaches are not checked.
  </span></div>}
  {backend.monitoring?.classifier==='configuration_error'&&<div className="banner warning">Monitoring Agent credentials unavailable. Ambiguous matches need review.</div>}
- {mode==='demo'&&backend.monitoring?.risk!=='connected'&&<div className="banner warning">Risk Agent unavailable. New reports may be delayed.</div>}
+ {(mode==='demo'||mode==='live')&&backend.monitoring?.risk!=='connected'&&<div className="banner warning">Risk Agent unavailable. New reports may be delayed.</div>}
  {backend.error?<div className="banner warning"><AlertCircle size={17}/><span>{backend.error} Displaying last stored results.</span></div>:
  backend.sourceHealth!=='ok'?<div className="banner warning"><AlertCircle size={17}/><span>Security source {backend.sourceHealth}. Last successful source update: {relative(backend.lastSuccess)}. Absence of alerts does not mean a site is safe.</span></div>:null}
  {(working||pending>0)&&<div className="banner muted"><LoaderCircle className="spin" size={17}/><span>{working?'Matching incidents. ':''}{pending>0?pending+' report(s) awaiting analysis. ':''}The inbox will refresh automatically while open.</span></div>}
@@ -98,5 +99,5 @@ export function SourceLink({incident}:{incident:Incident}){
  </div>
  return <a href={incident.sourceLink} target="_blank" rel="noreferrer noopener" className="text-link">Illustrative source <ArrowUpRight size={14}/><span className="sr-only"> (fictional, not a live advisory)</span></a>
 }
-export function DemoNote(){const {state}=useApp();return <div className="demo-note"><Shield size={15} aria-hidden="true"/>{state?.backend?'Local backend demo · '+state.backend.user:state?.demo?'Offline demo · all incidents fictional':'Offline mode · no backend connected'}</div>}
+export function DemoNote(){const {state}=useApp();return <div className="demo-note"><Shield size={15} aria-hidden="true"/>{accounts?'Signed in':state?.backend?'Local backend demo · '+state.backend.user:state?.demo?'Offline demo · all incidents fictional':'Offline mode · no backend connected'}</div>}
 export function CheckButton({domain,full=false}:{domain?:string,full?:boolean}){const {run,busy,offline,state}=useApp();return <button className="btn primary" disabled={busy||offline||(!full&&!domain)} onClick={()=>run(()=>state?.backend?siteWatch.requestCheck(domain):siteWatch.runCheck(domain),state?.backend?'Check requested. Recent source data may be reused.':state?.demo?'Mock check completed.':'No backend connected.')}><Clock3 size={16} className={busy?'spin':''}/>{busy?'Checking…':state?.backend?(full?'Check now':'Check site'):full?'Check all sites':'Check now'}</button>}

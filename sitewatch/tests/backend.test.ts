@@ -76,7 +76,7 @@ describe('Forge backend integration',()=>{
   expect(post.key).toBeTruthy()
   expect((await siteWatch.getState()).backend?.checks[check.id]?.pending_reports).toBe(1)
   expect((await siteWatch.getSites())[0]).toMatchObject({domain:watch.domain,watchId:watch.id,status:'Monitoring'})
-  checkState=check;inbox=[alert,{...alert,id:'alert-b'}]
+  checkState=check;inbox=[alert,{...alert,id:'alert-b'},...(['unclear','rejected'] as const).map(status=>({...alert,id:status,report:{...alert.report,status}}))]
   await siteWatch.runCheck()
   expect((await siteWatch.getIncidents())).toHaveLength(2)
   expect((await siteWatch.getIncidents())[0]).toMatchObject({id:'alert-a',severity:'Unknown',report:alert.report,sources:alert.sources})

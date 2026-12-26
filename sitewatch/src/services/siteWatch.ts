@@ -1,11 +1,12 @@
 import { recordSignal, pruneSignals } from './suggestions'
-import type { DemoUser, Incident, Settings, Site, Status, WatchState } from '../types'
+import type { Identity, Incident, Settings, Site, Status, WatchState } from '../types'
 import { defaultState, demoState } from './mockData'
 import { isExcluded, normalizeDomain } from './domain'
 import { apiFor, blankSite, canonical, fetchSnapshot, friendlyError, newBackend, safeSnapshot, submitBatch } from './backend'
 import { ForgeError, type Origin } from './forgeClient'
 
-const KEY='sitewatch-v1'
+import {accounts,cacheKey} from './account'
+const KEY=cacheKey
 export const isExtension = typeof chrome !== 'undefined' && !!chrome.runtime?.id && !!chrome.storage?.local
 const now=()=>new Date().toISOString()
 const severityRank = {Critical:0,High:1,Medium:2,Low:3,Unknown:4}
@@ -102,20 +103,25 @@ export const siteWatch = {
   async requestAutomaticPermission(){
     return !isExtension || await chrome.permissions.request({permissions:['tabs']})
   },
-  async connectBackend(user:DemoUser,keepTabsPermission=false){
-    if(user!=='demo-a'&&user!=='demo-b')throw new Error('Choose a local demo identity.')
+  async connectBackend(user:Identity,keepTabsPermission=false){
+    if(accounts?!user.startsWith('account:'):user!=='demo-a'&&user!=='demo-b')throw new Error('Choose a local demo identity.')
     return change(async s=>{
       if(s.backend?.user===user){
         try{return await fetchSnapshot(s)}catch(e){throw new Error(friendlyError(e))}
       }
       // Never migrate local browsing records or another account's data automatically.
-      const base={...defaultState(),onboarded:s.onboarded,settings:{...defaultState().settings,theme:s.settings.theme},backend:newBackend(user)}
+      const base={...defaultState(),onboarded:accounts?false:s.onboarded,settings:{...defaultState().settings,theme:s.settings.theme},backend:newBackend(user)}
       try{
         const next=await fetchSnapshot(base)
         if(isExtension&&!keepTabsPermission&&(s.backend||s.settings.consented))await chrome.permissions.remove({permissions:['tabs']}).catch(()=>false)
         return next
       }catch(e){throw new Error(friendlyError(e))}
     })
+  },
+  async clearAccount(){
+    if(!accounts)return
+    await change(()=>defaultState())
+    if(isExtension)await chrome.permissions.remove({permissions:['tabs']}).catch(()=>false)
   },
   async disconnectBackend(keepTabsPermission=false){
     const result=await change(s=>({...defaultState(),onboarded:true,settings:{...defaultState().settings,theme:s.settings.theme}}))

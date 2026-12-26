@@ -53,6 +53,7 @@ if(process.env.SITEWATCH_LIVE_TEST!=='1'){console.error('Only run against a fres
  await card.getByText('Personal exposure: unknown.',{exact:false}).waitFor({timeout:16000})
  assert(await card.getByText('Evidence 1 ·',{exact:false}).count()>0)
  assert(await card.getByText('Recommended actions',{exact:true}).count()===1)
+ await card.getByText('First step',{exact:true}).waitFor()
  console.log('PASS automatic inbox refresh, evidence and recommendations, '+(Date.now()-start)+'ms'+(lag?' (simulated delayed report)':''))
  await card.getByRole('button',{name:'Mark resolved'}).click()
  await page.getByRole('button',{name:/Acknowledged/}).click()

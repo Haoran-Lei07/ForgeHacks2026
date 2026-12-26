@@ -1,0 +1,19 @@
+#root{margin:clamp(10px,4vw,44px) auto;padding:0 12px;max-width:740px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+#root article{border:1px solid var(--line);background:white;border-radius:20px;overflow:hidden;box-shadow:0 8px 28px #2034690c}
+#root header,#root section{padding:clamp(16px,4vw,30px)}
+#root header{background:#17274d;color:white}
+#root header strong{color:#c2d4ff;font-size:13px;letter-spacing:.04em}
+#root header b{display:inline-block;padding:3px 10px;border-radius:8px;background:#ffedbd;color:#6c4003;font-size:14px}
+#root h1{font-size:28px;font-weight:700;margin:8px 0}
+#root h2{font-weight:700;font-size:19px;margin-bottom:10px}
+#root section+section{border-top:1px solid var(--line)}
+#root p,#root ol,#root small{margin:8px 0}
+#root small{display:block;font-size:13px;color:var(--muted)}
+.finding{background:var(--surface-2);border-radius:10px;padding:12px 16px;margin-top:8px}
+.finding q{display:block;margin-top:4px}
+#root fieldset{min-width:0;margin-top:16px}
+#root legend{font-weight:600}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.choices label,.choices button{padding:10px 12px;border:1px solid var(--line);cursor:pointer;border-radius:10px}
+.choices label:has(:checked){color:var(--primary);background:var(--primary-soft);border-color:currentColor}
+.choices label:focus-within,.choices button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}

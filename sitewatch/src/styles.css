@@ -33,3 +33,10 @@
 .incident-card-heading { flex-wrap: wrap; }
 .source-list { flex: 1; }
 .incident-bottom { align-items: flex-start; flex-wrap: wrap; }
+
+.report-plan{border-inline-start:4px solid var(--primary);background:var(--primary-soft);border-radius:8px;padding:14px 16px;overflow-wrap:anywhere;line-height:1.55}
+.report-plan h4{font-weight:700;color:var(--primary);margin-bottom:5px}
+.report-plan summary,.report-detail summary{cursor:pointer;font-weight:600;color:var(--primary);padding:8px 0}
+.report-plan summary:focus-visible,.report-detail summary:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.report-plan ol,.report-detail ol{list-style:decimal;padding-inline-start:1.5rem}
+.report-plan li+li,.report-detail li+li{margin-top:6px}

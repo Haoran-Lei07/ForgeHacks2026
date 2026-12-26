@@ -1,0 +1,166 @@
+{
+  "analysis": {
+    "schema_version": "4.0",
+    "incident_id": "notes-demo-01",
+    "domain": "notes.example",
+    "mode": "openai",
+    "activity": ["read_report ev-demo-1", "finish"],
+    "evidence": [{"id": "ev-demo-1", "form": "none", "verdict": "ruled_out", "quote": "Passwords were not exposed."}],
+    "unread_ids": [],
+    "status": "draft",
+    "assessment": {
+      "status": "draft",
+      "categories": {
+        "credentials": {
+          "label": "Credentials",
+          "verdict": "limited_denial",
+          "source_ids": ["ev-demo-1"],
+          "needs_review": false,
+          "types": {
+            "passwords": {
+              "label": "Passwords",
+              "verdict": "ruled_out",
+              "needs_review": false,
+              "source_ids": ["ev-demo-1"],
+              "details": ["Passwords"],
+              "forms": [],
+              "evidence": [
+                {
+                  "source_id": "ev-demo-1",
+                  "passage": 2,
+                  "start": 30,
+                  "end": 57,
+                  "quote": "Passwords were not exposed.",
+                  "term": "Passwords",
+                  "verdict": "ruled_out",
+                  "form": "none"
+                }
+              ]
+            }
+          }
+        },
+        "contact": {
+          "label": "Contact information",
+          "verdict": "exposed",
+          "source_ids": ["ev-demo-1"],
+          "needs_review": false,
+          "types": {
+            "email_addresses": {
+              "label": "Email addresses",
+              "verdict": "exposed",
+              "needs_review": false,
+              "source_ids": ["ev-demo-1"],
+              "details": ["Email addresses"],
+              "forms": [],
+              "evidence": [
+                {
+                  "source_id": "ev-demo-1",
+                  "passage": 1,
+                  "start": 0,
+                  "end": 29,
+                  "quote": "Email addresses were exposed.",
+                  "term": "Email addresses",
+                  "verdict": "exposed",
+                  "form": "none"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "by_verdict": {"exposed": ["email_addresses"], "ruled_out": ["passwords"], "unclear": [], "conflicting": []},
+      "review_fields": [],
+      "report_ids": ["ev-demo-1"]
+    },
+    "password_exposure": "ruled_out",
+    "risk": {
+      "policy_version": "M5-1.0",
+      "status": "draft",
+      "primary": "current",
+      "current": {
+        "individual": {
+          "level": 3,
+          "band": "Moderate",
+          "dimensions": {
+            "account": 2,
+            "identity": 2,
+            "financial": null,
+            "targeting": 3,
+            "privacy": 2,
+            "safety": null,
+            "work": null
+          },
+          "reason": null
+        },
+        "organization": {"level": null, "band": null, "dimensions": {"organization": null}, "reason": "insufficient_evidence"},
+        "basis_indices": [0]
+      },
+      "original": {
+        "individual": {
+          "level": 3,
+          "band": "Moderate",
+          "dimensions": {
+            "account": 2,
+            "identity": 2,
+            "financial": null,
+            "targeting": 3,
+            "privacy": 2,
+            "safety": null,
+            "work": null
+          },
+          "reason": null
+        },
+        "organization": {"level": null, "band": null, "dimensions": {"organization": null}, "reason": "insufficient_evidence"},
+        "basis_indices": [0]
+      },
+      "basis": [
+        {
+          "fields": ["email_addresses"],
+          "scores": {"account": 2, "identity": 2, "targeting": 3, "privacy": 2},
+          "reason": "Email addresses — policy baseline",
+          "citations": [{"source_id": "ev-demo-1", "passage": 1, "term": "Email addresses"}]
+        }
+      ],
+      "links": [],
+      "updates": [],
+      "scenarios": [],
+      "conditional_rules": [],
+      "review_reasons": []
+    }
+  },
+  "guidance": {
+    "version": "M6-1.0",
+    "incident_status": "draft",
+    "scope": "Follow the breach advice if your records were involved. Check unfamiliar activity even if you are unsure.",
+    "questions": [
+      {
+        "id": "suspicious_activity",
+        "text": "Have you noticed any recent account activity you do not recognize?",
+        "choices": ["yes", "no", "unknown"]
+      }
+    ],
+    "actions": [
+      {
+        "id": "verify_messages",
+        "priority": "monitor",
+        "action": "Open the official app or website independently to verify unexpected messages. Avoid links in those messages.",
+        "reason": "The report includes contact information.",
+        "trigger": "incident",
+        "basis_indices": [0],
+        "title": "Verify unexpected messages independently",
+        "steps": [
+          "Pause before clicking a link, opening an attachment or replying.",
+          "Open the official app yourself or call a number you already trust.",
+          "Check whether the request is genuine. Never share a sign-in code with a caller."
+        ],
+        "done_when": "You verified the request independently or reported and ignored it.",
+        "remaining_risk": "A convincing message can include real details about you. Repeat this check for future requests.",
+        "evidence": [{"field": "email_addresses", "label": "Email addresses", "source_id": "ev-demo-1", "passage": 1}]
+      }
+    ],
+    "review_required": false,
+    "summary": "The report describes a breach. It does not tell us whether your own records were affected.",
+    "first_action_id": "verify_messages",
+    "privacy_note": "You can skip any question. Never enter passwords, account numbers or verification codes here."
+  }
+}

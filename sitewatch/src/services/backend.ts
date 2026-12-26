@@ -1,4 +1,4 @@
-import type { BackendState, DemoUser, Incident, Site, Status, WatchState } from '../types'
+import type { BackendState, Identity, Incident, Site, Status, WatchState } from '../types'
 import { createForgeClient, ForgeError, type Alert, type Origin } from './forgeClient'
 
 // The feed can only supply a catalog identifier, never the link destination.
@@ -7,14 +7,15 @@ export function bulletinUrl(id?:string|null):string|null{
   return 'https://haveibeenpwned.com/Breach/'+id
 }
 
-export const API_ORIGIN = 'http://127.0.0.1:8000'
-export const apiFor = (user: DemoUser) => createForgeClient(API_ORIGIN, () => user)
+import { accounts, accountOrigin, bearer } from './account'
+export const API_ORIGIN = accounts ? accountOrigin : 'http://127.0.0.1:8000'
+export const apiFor = (user: Identity) => createForgeClient(API_ORIGIN, () => bearer(user))
 class ModeChanged extends Error {}
 export function friendlyError(error: unknown): string {
   if(error instanceof ModeChanged)return error.message
   if (error instanceof ForgeError) {
     const messages: Record<number, string> = {
-      401: 'Backend identity not accepted. Reconnect to the local demo.',
+      401: accounts?'Session rejected. Sign out and sign in again.': 'Backend identity not accepted. Reconnect to the local demo.',
       404: 'This record no longer exists. Refresh the watchlist.',
       409: 'Submission conflict. Try adding the domain again.',
       422: 'The backend rejected the domain or request.',
@@ -22,7 +23,7 @@ export function friendlyError(error: unknown): string {
     }
     return messages[error.status] ?? ('Backend request failed (HTTP ' + error.status + ').')
   }
-  return 'Could not reach the backend. Start the local demo on port 8000 and check the preview origin.'
+  return accounts?'Could not reach the SiteWatch API. Check the server and allowed web origin.':'Could not reach the backend. Start the local demo on port 8000 and check the preview origin.'
 }
 export function blankSite(domain: string, visited = false): Site {
   const stamp = new Date().toISOString()
@@ -52,7 +53,7 @@ function statusFor(incidents: Incident[]): Status {
   if (relevant.length) return 'Needs attention'
   return 'Monitoring'
 }
-export function newBackend(user: DemoUser): BackendState {
+export function newBackend(user: Identity): BackendState {
   return {user, aliases:{}, sourceHealth:'unavailable', lastSuccess:null, error:null, checks:{}}
 }
 export async function fetchSnapshot(state: WatchState): Promise<WatchState> {
@@ -88,7 +89,7 @@ export async function fetchSnapshot(state: WatchState): Promise<WatchState> {
   const watches = new Map(watchlist.items.map(w => [w.id, w]))
   const incidents = alerts.flatMap(a => {
     const watch = watches.get(a.watch_id)
-    return watch ? [mapAlert(a, watch.domain)] : []
+    return watch && a.report?.status==='verified' ? [mapAlert(a, watch.domain)] : []
   })
   const stamp = new Date().toISOString()
   const sites: Site[] = watchlist.items.map(w => {

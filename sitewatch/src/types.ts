@@ -46,8 +46,9 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system'
 }
 export type DemoUser = 'demo-a' | 'demo-b'
+export type Identity = DemoUser | `account:${string}`
 export interface BackendState {
-  user: DemoUser
+  user: Identity
   monitoring?: Monitoring
   aliases: Record<string, string>
   sourceHealth: 'ok' | 'failed' | 'partial' | 'stale' | 'unavailable'

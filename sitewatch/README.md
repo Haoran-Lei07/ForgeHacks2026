@@ -1,5 +1,9 @@
 # SiteWatch — Frontend / backend integration
 
+See the [V4.1 report handoff](REPORT_HANDOFF.md) for inbox changes, the standalone fictional preview and pending API work.
+
+For the optional Supabase account build, see [ACCOUNTS.md](ACCOUNTS.md). The instructions below cover the default local demo.
+
 This directory contains the React/TypeScript MV3 extension and its compiled
 `dist/` build. See the [integrated quick start](../README.md) for both agent modes. The frontend
 uses its documented v1 API at `http://127.0.0.1:8000`.
@@ -111,9 +115,7 @@ not verified safe; acknowledging an alert does not change its security status.
 - Local retention does not delete server subscriptions or reports.
 - Existing offline mock data is kept out of the backend unless domains are
   explicitly added after connecting.
-- No real Supabase login is wired; staging authentication needs a configured
-  Supabase project and fresh token provider. No production credentials belong
-  in the extension. Scheduled source scans are backend-controlled; OS
+- The local demo uses test identities. Scheduled source scans are backend-controlled; OS
   notifications and frontend frequency settings are not implemented.
 
 ## Verification
