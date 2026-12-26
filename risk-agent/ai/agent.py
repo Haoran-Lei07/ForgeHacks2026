@@ -4,7 +4,7 @@ import json
 from .catalog import OWNER
 from .decisions import bind_report, expand_decisions
 from .findings import EvidenceMismatch, InvalidSubmission, reconcile
-from .protocol import INSTRUCTIONS, FINAL, PASSWORD_NOTE, allowed_tools
+from .protocol import INSTRUCTIONS, FINAL, PASSWORD_NOTE, INVENTORY_NOTE, allowed_tools
 from .sources import index_text, read_input
 
 from . import risk, relations
@@ -51,7 +51,7 @@ def decode_tool_call(call, previous):
 
 
 def analyze_incident(incident, mode='openai', *, on_rejection=None, reviewed_facts=(), service_name=None,
-                     catalog_fields=()):
+                     catalog_fields=(), inventory=False):
     """For M4 consume result['assessment']. V2 fields still describe passwords only.
 
     Use mode='openai' explicitly for GPT-5.4 mini. Invalid input and transport
@@ -89,6 +89,8 @@ def analyze_incident(incident, mode='openai', *, on_rejection=None, reviewed_fac
             # the adjacency between a tool call and its observation.
             if not remaining:
                 instructions = INSTRUCTIONS + '\n' + FINAL
+                if inventory:
+                    instructions += '\n' + INVENTORY_NOTE
                 if catalog_fields:
                     # Only internal field IDs, never raw labels or outside instructions.
                     hints = sorted(set(catalog_fields).intersection(OWNER))
@@ -132,7 +134,7 @@ def analyze_incident(incident, mode='openai', *, on_rejection=None, reviewed_fac
             result['activity'].append('read_report ' + rid)
             indexed[rid] = index_text(reports[rid]['text'])
             key = keys[rid]
-            bindings[key], passages = bind_report(rid, indexed[rid], terms, service_name)
+            bindings[key], passages = bind_report(rid, indexed[rid], terms, service_name, inventory=inventory)
             # Replay only the validated tool call, never arbitrary response fields.
             clean_call = dict(id=call['id'], type='function',
                               function=dict(name=name, arguments=json.dumps(args)))

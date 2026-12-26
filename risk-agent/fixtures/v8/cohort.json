@@ -1,0 +1,122 @@
+[
+  {
+    "notice": "StanleyBlackAndDecker",
+    "recent": true,
+    "v7_a": "catalog_review",
+    "v7_b": "catalog_review"
+  },
+  {
+    "notice": "Nestle",
+    "recent": true,
+    "v7_a": "supported",
+    "v7_b": "supported"
+  },
+  {
+    "notice": "DoorDash2026",
+    "recent": true,
+    "v7_a": "citation_review",
+    "v7_b": "citation_review"
+  },
+  {
+    "notice": "ARTE",
+    "recent": true,
+    "v7_a": "scope_excluded",
+    "v7_b": "scope_excluded"
+  },
+  {
+    "notice": "Decathlon",
+    "recent": true,
+    "v7_a": "assessment_review",
+    "v7_b": "assessment_review"
+  },
+  {
+    "notice": "Bromcom",
+    "recent": true,
+    "v7_a": "field_review",
+    "v7_b": "field_review"
+  },
+  {
+    "notice": "YouHack",
+    "recent": true,
+    "v7_a": "citation_review",
+    "v7_b": "citation_review"
+  },
+  {
+    "notice": "DoubleCounter",
+    "recent": true,
+    "v7_a": "assessment_review",
+    "v7_b": "assessment_review"
+  },
+  {
+    "notice": "Crunchyroll",
+    "recent": false,
+    "v7_a": "catalog_review",
+    "v7_b": "assessment_review"
+  },
+  {
+    "notice": "Spyzie",
+    "recent": false,
+    "v7_a": "assessment_review",
+    "v7_b": "assessment_review"
+  },
+  {
+    "notice": "DoxbinScrape",
+    "recent": false,
+    "v7_a": "citation_review",
+    "v7_b": "citation_review"
+  },
+  {
+    "notice": "Robinhood",
+    "recent": false,
+    "v7_a": "catalog_review",
+    "v7_b": "catalog_review"
+  },
+  {
+    "notice": "Gravatar",
+    "recent": false,
+    "v7_a": "assessment_review",
+    "v7_b": "supported"
+  },
+  {
+    "notice": "Zynga",
+    "recent": false,
+    "v7_a": "catalog_review",
+    "v7_b": "catalog_review"
+  },
+  {
+    "notice": "Canva",
+    "recent": false,
+    "v7_a": "supported",
+    "v7_b": "supported"
+  },
+  {
+    "notice": "Dangdang",
+    "recent": false,
+    "v7_a": "supported",
+    "v7_b": "supported"
+  },
+  {
+    "notice": "Dropbox",
+    "recent": false,
+    "v7_a": "assessment_review",
+    "v7_b": "assessment_review"
+  },
+  {
+    "notice": "MySpace",
+    "recent": false,
+    "v7_a": "catalog_review",
+    "v7_b": "supported"
+  },
+  {
+    "notice": "LinkedIn",
+    "recent": false,
+    "v7_a": "supported",
+    "v7_b": "supported"
+  },
+  {
+    "notice": "Adobe",
+    "recent": false,
+    "v7_a": "catalog_review",
+    "v7_b": "assessment_review"
+  }
+]

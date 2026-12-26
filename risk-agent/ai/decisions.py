@@ -24,6 +24,7 @@ class Report:
     targets: dict
     open_passages: tuple
     scoped: dict
+    inventory: bool = False
 
 
 # This guard only rejects contradictions with simple, complete declarative
@@ -61,7 +62,7 @@ def direct_statement(quote, matches):
     return 'ruled_out' if declaration['negative'] else 'exposed'
 
 
-def bind_report(source_id, passages, terms, service_name=None):
+def bind_report(source_id, passages, terms, service_name=None, *, inventory=False):
     """Schema keys use only generated indices and trusted catalog IDs."""
     targets = {}
     shown, open_passages, scoped = [], [], {}
@@ -75,7 +76,7 @@ def bind_report(source_id, passages, terms, service_name=None):
                               p.quote, re.I)
             if prefix:
                 search = p.quote[prefix.end():]
-        matches = candidates(search)
+        matches = candidates(search, inventory=inventory)
         terms[source_id, p.number] = matches
         # Keep both the source and term index for timeline verification.
         # A standalone remediation update has no exposure decisions to make.
@@ -104,7 +105,7 @@ def bind_report(source_id, passages, terms, service_name=None):
                 slots[name] = phrase
         shown.append(dict(number=p.number, text=p.quote, decisions=slots,
                           allow_additional=p.number in open_passages))
-    return Report(source_id, targets, tuple(open_passages), scoped), shown
+    return Report(source_id, targets, tuple(open_passages), scoped, inventory), shown
 
 
 def password_form(phrase):
@@ -116,11 +117,14 @@ def password_form(phrase):
     return 'unspecified'
 
 
-def _password_claims(records):
+def _password_claims(records, *, preserve_forms=False):
     """Reduce occurrences within ONE passage, keeping opposing broad claims."""
     output = []
     exposed = [row for row in records if row['verdict'] == 'exposed']
-    if exposed:
+    if preserve_forms:
+        # V2 can cite each distinct form and the original passage separately.
+        output.extend(exposed)
+    elif exposed:
         forms = {r['form'] for r in exposed} - {'unspecified'}
         form = 'both' if len(forms) == 2 else next(iter(forms), 'unspecified')
         primary = next((r for r in exposed if r['form'] == form), exposed[0])
@@ -177,7 +181,7 @@ def _decode_report(report, answers):
         else:
             findings.append(record)
     for records in passwords.values():
-        findings.extend(_password_claims(records))
+        findings.extend(_password_claims(records, preserve_forms=report.inventory))
     extras = answers.get('additional_claims', [])
     if not isinstance(extras, list):
         raise InvalidSubmission('Expected additional claims array')

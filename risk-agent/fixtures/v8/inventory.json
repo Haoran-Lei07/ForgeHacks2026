@@ -1,0 +1,57 @@
+{
+  "job": {
+    "schema_version": "2.0",
+    "job_id": "00000000-0000-4000-8000-000000008121",
+    "scope": "service_only",
+    "personal_exposure": "unknown",
+    "demo": false,
+    "incident": {
+      "id": "00000000-0000-4000-8000-000000008122",
+      "revision": 3,
+      "kind": "breach",
+      "title": "Example",
+      "occurred_on": "2026-12-18",
+      "published_at": "2026-12-22T14:00:00Z",
+      "data_classes": [
+        "Email addresses"
+      ]
+    },
+    "service": {
+      "id": "00000000-0000-4000-8000-000000008123",
+      "name": "Example",
+      "domain": "example.test"
+    },
+    "match": {
+      "decision": "confirmed",
+      "method": "exact_domain",
+      "reason_code": "affected_domain_listed",
+      "evidence_ids": [
+        "00000000-0000-4000-8000-000000008124"
+      ]
+    },
+    "evidence": [
+      {
+        "id": "00000000-0000-4000-8000-000000008124",
+        "source": "hibp",
+        "url": "https://haveibeenpwned.com/Breach/Example",
+        "excerpt": "Accounts were breached with each containing an internal ID and email addresses.",
+        "retrieved_at": "2026-12-23T13:00:00Z",
+        "origin_id": "hibp/Example",
+        "original_length": 79
+      }
+    ]
+  },
+  "decisions": {
+    "report_1": {
+      "p1_email_addresses": "exposed",
+      "additional_claims": [],
+      "p1_account_ids": "exposed",
+      "links": []
+    }
+  },
+  "votes": {
+    "context": "clear",
+    "claim_1": "supported",
+    "claim_2": "supported"
+  }
+}

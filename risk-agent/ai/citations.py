@@ -17,7 +17,7 @@ ALIASES = {
                         'e-mail addresses'),
     'email_contents': ('email message', 'email messages', 'e-mail messages', 'e-mail contents'),
     'usernames': ('user names', 'user name'),
-    'approximate_locations': ('cities of residence', 'city of residence', 'geographic locations'),
+    'approximate_locations': ('cities of residence', 'city of residence', 'geographic location', 'geographic locations'),
     'postal_addresses': ('mailing address', 'mailing addresses', 'physical address',
                          'physical addresses', 'street address', 'street addresses'),
     'gender': ('genders',),
@@ -78,7 +78,28 @@ _LOOKUP = _lookup()
 _WIDTH = max(len(_WORD.findall(name)) for name in _LOOKUP)
 
 
-def candidates(quote):
+# "Internal ID" alone could refer to a ticket, device or transaction.
+# Bind only a field in an explicit account inventory, with no intervening noun.
+_ACCOUNT_ID = re.compile(
+    r"\b(?:user |customer |member )?accounts? (?:"
+    r"(?:(?:were|was) )?breached with each containing|"
+    r"(?:each )?(?:contained|included)|records? (?:contained|included))"
+    r"\s+(?:an? )?(?P<term>internal IDs?)\b(?=\s*(?:[,.;:]|and\b|$))", re.I)
+_LOCATION_PAIR = re.compile(
+    r"\b(?P<country>countries) (?:and|&) (?P<code>postcodes|postal codes|zip codes)\b", re.I)
+
+
+def inventory_terms(quote):
+    """These contextual phrases are never global aliases or metadata."""
+    for match in _ACCOUNT_ID.finditer(quote):
+        yield 'account_ids', match['term']
+    if re.search(r'\b(?:contained|included|exposed|comprised|leaked)\b', quote, re.I):
+        for match in _LOCATION_PAIR.finditer(quote):
+            yield 'approximate_locations', match['country']
+            yield 'approximate_locations', match['code']
+
+
+def candidates(quote, *, inventory=False):
     """Return longest, non-overlapping catalog terms with original spelling."""
     if context_only(quote):
         return {}
@@ -99,6 +120,9 @@ def candidates(quote):
                 break
         else:
             i += 1
+    if inventory:
+        for field, term in inventory_terms(quote):
+            result[field].append(term)
     return dict(result)
 
 

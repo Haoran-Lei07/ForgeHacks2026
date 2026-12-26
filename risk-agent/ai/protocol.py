@@ -41,6 +41,16 @@ separately. A revocation or rotation alone says nothing about disclosure.
 If a passage also explicitly describes exposure, assess that claim separately.
 Use review=no_claim when it is the only field offered for a report."""
 
+INVENTORY_NOTE = """Distinguish disclosure from later misuse, harm, timing or advice.
+An uncertain date or no evidence of misuse does not negate an explicit exposure.
+Limit each assertion to the watched service and population described. Separate
+an actual scrape of data from a discussion of scraping. An internal ID in an
+explicit account inventory names the account, not a support ticket. Countries
+and postcodes are approximate locations. Do not infer an address or a purchase
+from a payment processor's name. A list of fields, by itself, requires links=[].
+When a separate group is mentioned, do not attribute its fields to this group.
+Preserve any retraction, material qualification or contradiction."""
+
 PASSWORD_NOTE = """Classify each stored form separately. If stored hashes leaked,
 mark that mention exposed even if plaintext was safe. A denial about another
 form only applies to that other mention. Tokens and recovery codes are separate."""

@@ -1,0 +1,45 @@
+{
+  "job": {
+    "schema_version": "2.0",
+    "job_id": "00000000-0000-4000-8000-000000008141",
+    "scope": "service_only",
+    "personal_exposure": "unknown",
+    "demo": false,
+    "incident": {
+      "id": "00000000-0000-4000-8000-000000008142",
+      "revision": 3,
+      "kind": "breach",
+      "title": "Example",
+      "occurred_on": "2026-12-18",
+      "published_at": "2026-12-22T14:00:00Z",
+      "data_classes": [
+        "Email addresses"
+      ]
+    },
+    "service": {
+      "id": "00000000-0000-4000-8000-000000008143",
+      "name": "Example",
+      "domain": "example.test"
+    },
+    "match": {
+      "decision": "confirmed",
+      "method": "exact_domain",
+      "reason_code": "affected_domain_listed",
+      "evidence_ids": [
+        "00000000-0000-4000-8000-000000008144"
+      ]
+    },
+    "evidence": [
+      {
+        "id": "00000000-0000-4000-8000-000000008144",
+        "source": "hibp",
+        "url": "https://haveibeenpwned.com/Breach/Example",
+        "excerpt": "Example.test was not affected. Another service exposed email addresses.",
+        "retrieved_at": "2026-12-23T13:00:00Z",
+        "origin_id": "hibp/Example",
+        "original_length": 71
+      }
+    ]
+  },
+  "decisions": {}
+}

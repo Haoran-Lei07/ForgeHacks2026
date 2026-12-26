@@ -85,6 +85,13 @@ def extract(bindings, answers, indexed, issues):
             targets = [report.targets[s] for s in names]
             fields = frozenset(t.field for t in targets)
             state = reviewed_wording(p.quote,targets)
+            # An exact quotation can support individual fields without
+            # proving a relationship. This never supplies a positive link.
+            if (report.inventory and len(fields) == len(names) and link['support'] == p.quote and not state
+                    and link['relationship'] == 'linked' and not re.search(
+                        r'\b(?:separate|different|disjoint|unrelated|never|not)\b', p.quote, re.I)):
+                issues.add(f'unproven_proposal:{rid}:{n}')
+                continue
             if (len(fields)!=len(names) or link['support']!=p.quote or
                 not state or state!=link['relationship']):
                 issues.add(f'unverified_link:{rid}:{n}')

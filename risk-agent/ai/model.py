@@ -45,6 +45,20 @@ class NoRedirect(HTTPRedirectHandler):
 urlopen = build_opener(NoRedirect()).open
 
 
+_attempts = ContextVar("request_counters", default=None)
+
+
+@contextmanager
+def count_requests():
+    """Count attempted OpenAI calls per tool, including failed requests."""
+    counters = {}
+    token = _attempts.set(counters)
+    try:
+        yield counters
+    finally:
+        _attempts.reset(token)
+
+
 _observed = ContextVar('observed_response_models', default=None)
 
 
@@ -100,6 +114,12 @@ def choose_action(mode, history, tools, step):
         url = "https://api.openai.com/v1/responses"
         body = responses_body(history, tools, finishing)
     request = Request(url, data=json.dumps(body).encode(), headers=headers)
+    counts = _attempts.get()
+    if mode == "openai" and counts is not None:
+        stage = tools[0]["function"]["name"]
+        if stage not in ("read_report", "finish", "review_claims", "classify_term"):
+            stage = "other"
+        counts[stage] = counts.get(stage, 0) + 1
     try:
         with urlopen(request, timeout=120) as response:
             data = json.load(response)

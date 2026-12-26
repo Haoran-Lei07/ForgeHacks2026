@@ -1,3 +1,7 @@
+# SiteWatch V8 · Risk Agent
+
+See [V8 verification and offline checks](V8.md) and [the backend and frontend integration plan](V8-Integration-Plan.md). The archived 20-case delivery target requires independent evaluation. Mixed verdicts remain held.
+
 # SiteWatch V6 · Risk Agent
 
 See [V6.md](V6.md) for the offline checks, [fictional fixtures](fixtures/v6), hold diagnostics and the 20-case retest checklist. The v1 job, callback and severity policy are unchanged.

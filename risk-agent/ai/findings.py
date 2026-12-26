@@ -114,7 +114,7 @@ def build_field(name, items):
             continue
         # Two different exact aliases can both support the same claim. Never
         # accept an arbitrary literal as corroboration for a recognized term.
-        local = candidates(rows[0]['quote']).get(name, ())
+        local = candidates(rows[0]['quote'], inventory=True).get(name, ())
         if (len({e['verdict'] for e in rows}) > 1
                 or any(e['term'] not in local for e in rows)):
             ambiguous = True
