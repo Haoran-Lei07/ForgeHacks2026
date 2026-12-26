@@ -3,9 +3,9 @@
 import argparse
 from uuid import UUID, uuid4
 
-from forge.contracts import Job
-from forge.db import LOCAL, SOURCE, db
-from forge.jobs import engine
+from forge.contracts import parse_job, JobV2
+from forge.db import SOURCE, db
+from forge.jobs import engine, collect_evidence
 from psycopg.types.json import Jsonb
 
 
@@ -20,7 +20,7 @@ def reanalyze(job_id: UUID, *, apply: bool = False) -> UUID | None:
         c.execute("SELECT pg_advisory_xact_lock(92175)")
         row = c.execute(
             """SELECT j.match_id,j.payload_json,m.revision,e.id evidence_id,
-                      i.id incident_id,m.service_id,e.excerpt
+                      i.id incident_id,m.service_id,e.excerpt,i.digest,m.evidence_ids
                FROM analysis_jobs j JOIN matches m ON m.id=j.match_id
                JOIN incidents i ON i.id=m.incident_id AND i.revision=m.revision
                JOIN evidence e ON e.id=m.evidence_ids[1] AND e.incident_id=i.id
@@ -36,19 +36,21 @@ def reanalyze(job_id: UUID, *, apply: bool = False) -> UUID | None:
         ).fetchone()
         if row is None:
             raise ValueError("No eligible current, subscribed, unclear job for this engine.")
-        old = Job.model_validate(row["payload_json"])
+        old = parse_job(row["payload_json"])
+        current = collect_evidence(c, row, isinstance(old, JobV2))
         if (
             old.job_id != job_id
-            or old.demo != LOCAL
+            or old.demo != (SOURCE=="demo_fixture")
             or old.incident.id != row["incident_id"]
             or old.incident.revision != row["revision"]
             or old.service.id != row["service_id"]
-            or old.match.evidence_ids != [row["evidence_id"]]
-            or len(old.evidence) != 1
-            or old.evidence[0].id != row["evidence_id"]
-            or old.evidence[0].source != SOURCE
-            or old.evidence[0].excerpt != row["excerpt"]
-            or len(row["excerpt"]) >= 1500
+            or current is None
+            or [e.id for e in old.evidence] != row["evidence_ids"]
+            or any(e.excerpt != new["excerpt"] or e.source != new["source"]
+                   or (isinstance(old, JobV2) and (e.origin_id != new["origin_id"]
+                       or e.original_length != new["original_length"]))
+                   or str(e.url) != new["url"] or getattr(e,"original_length",len(e.excerpt)) != len(e.excerpt)
+                   for e,new in zip(old.evidence, current))
         ):
             raise ValueError("The stored job or evidence is inconsistent or incomplete.")
         if not apply:

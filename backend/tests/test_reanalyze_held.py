@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import pytest
-from forge.contracts import Report
+from forge.contracts import ReportV2
 from forge.db import MODE, db, migrate
 from forge.jobs import claim, receive, reconcile
 from forge.source import sync
@@ -24,8 +24,8 @@ def held(monkeypatch):
         )
     assert sync()
     job = claim()
-    report = Report(
-        schema_version="1.0",
+    report = ReportV2(
+        schema_version="2.0", review_reason="catalog_review", citations=[], scope_notes=[], plan=[],
         job_id=job["id"],
         revision=1,
         status="unclear",

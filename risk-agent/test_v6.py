@@ -298,6 +298,8 @@ class V6(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(service, 'DB', Path(tmp) / 'local.sqlite'), \
                 patch('ai.model.choose_action', side_effect=calls), redirect_stdout(log), \
                 patch.object(service, 'AUTH', 'synthetic-token'), patch('service.httpx.Client.post') as callback:
+            callback.return_value.status_code = 200
+            callback.return_value.json.return_value = dict(job_id=job['job_id'], accepted=True)
             service.initialize()
             with closing(sqlite3.connect(service.DB)) as db, db:
                 db.execute("INSERT INTO jobs VALUES (?, 'test', ?, NULL, 'queued')",

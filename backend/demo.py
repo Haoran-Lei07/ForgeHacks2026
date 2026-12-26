@@ -1,4 +1,4 @@
-"""Local Windows shortcut for the synthetic demo only."""
+"""Local Windows runner for fictional and public catalog modes."""
 
 import os
 import subprocess
@@ -10,7 +10,7 @@ import uvicorn
 
 
 def main():
-    if os.getenv("FORGE_MODE", "demo") != "demo" or os.getenv("DATABASE_URL"):
+    if os.getenv("FORGE_MODE", "demo") not in ("demo","public") or os.getenv("DATABASE_URL"):
         sys.exit("Use a clean demo environment with DATABASE_URL unset")
     root = Path(__file__).resolve().parent
     os.chdir(root)
@@ -29,13 +29,15 @@ def main():
         )
     migrate()
     if not sync():
-        sys.exit("Demo sync failed. Check source_runs.error_code.")
+        if os.getenv("FORGE_MODE") != "public":
+            sys.exit("Demo sync failed. Check source_runs.error_code.")
+        print("Public catalog unavailable. Showing the last sync status. Retry with Check now.")
     stop = Event()
 
     thread = Thread(target=run, args=(stop, False), daemon=True)
     thread.start()
     try:
-        print("Demo | http://127.0.0.1:8000/ | Keep this window open. Ctrl+C to stop.")
+        print("Local API | http://127.0.0.1:8000/ | Keep this window open. Ctrl+C to stop.")
         uvicorn.run(
             "forge.api:app",
             host="127.0.0.1",

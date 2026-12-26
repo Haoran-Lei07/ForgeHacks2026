@@ -108,15 +108,18 @@ def parse_one(r, demo):
         if demo
         else "https://haveibeenpwned.com/Breach/" + quote(name, safe="")
     )
+    full_text = clean(r["Description"])
     item = {
         "title": clean(r["Title"])[:200],
         "domain": normalize(r["Domain"] or "", demo),
         "occurred": date.fromisoformat(r["BreachDate"]),
         "published": datetime.fromisoformat(r["AddedDate"]),
-        "excerpt": clean(r["Description"])[:1500],
+        "excerpt": full_text[:1500],
         "classes": sorted(set(r["DataClasses"])),
         "state": "active" if active else "withdrawn",
     }
+    if len(name) > 145:
+        raise ValueError("invalid_record")
     # A malformed host must not become an unscoped AI candidate.
     if active and r["Domain"] not in (None, "") and not item["domain"]:
         raise ValueError("invalid_domain")
@@ -135,7 +138,9 @@ def parse_one(r, demo):
     material = {
         k: v for k, v in item.items() if not (demo and k in ("published", "occurred"))
     }
+    material["excerpt"] = full_text
     item.update(
+        original_length=len(full_text),
         name=name,
         url=url,
         updated=datetime.fromisoformat(r["ModifiedDate"]),
@@ -176,14 +181,14 @@ def save(c, r, *, source=SOURCE):
     ).fetchone()
     if old:
         current = c.execute(
-            "SELECT updated_at FROM evidence WHERE incident_id=%s AND digest=%s",
+            "SELECT updated_at FROM evidence WHERE incident_id=%s AND digest=%s AND source<>'vendor'",
             (old["id"], old["digest"]),
         ).fetchone()
         if current and current["updated_at"] > r["updated"]:
             return
         if old["digest"] == r["digest"]:
             c.execute(
-                "UPDATE evidence SET updated_at=%s WHERE incident_id=%s AND digest=%s AND updated_at<%s",
+                "UPDATE evidence SET updated_at=%s WHERE incident_id=%s AND digest=%s AND source<>'vendor' AND updated_at<%s",
                 (r["updated"], old["id"], old["digest"], r["updated"]),
             )
             return
@@ -211,8 +216,8 @@ def save(c, r, *, source=SOURCE):
             (inc["id"],),
         )
     c.execute(
-        """INSERT INTO evidence(incident_id,source,external_id,source_url,excerpt,observed_domain,updated_at,digest)
-    VALUES(%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(source,external_id,digest) DO UPDATE SET updated_at=excluded.updated_at""",
+        """INSERT INTO evidence(incident_id,source,external_id,source_url,excerpt,observed_domain,updated_at,digest,original_length)
+    VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT(source,external_id,digest) DO UPDATE SET updated_at=excluded.updated_at,original_length=excluded.original_length""",
         (
             inc["id"],
             source,
@@ -222,6 +227,7 @@ def save(c, r, *, source=SOURCE):
             r["domain"],
             r["updated"],
             r["digest"],
+            r["original_length"],
         ),
     )
 
@@ -254,7 +260,7 @@ def sync(loader=None, *, manual=False):
         try:
             rejected = []
             records = parse(
-                (loader or (fixtures if LOCAL else fetch))(), LOCAL, rejected
+                (loader or (fixtures if SOURCE == "demo_fixture" else fetch))(), SOURCE == "demo_fixture", rejected
             )
             with c.transaction():
                 c.execute("SELECT pg_advisory_xact_lock(92175)")

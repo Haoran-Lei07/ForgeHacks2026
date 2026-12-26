@@ -10,12 +10,12 @@ from psycopg.rows import dict_row
 
 ROOT = Path(__file__).resolve().parents[1]
 MODE = os.getenv("FORGE_MODE", "demo")
-if MODE not in ("demo", "test", "production"):
+if MODE not in ("demo", "test", "production", "public"):
     raise RuntimeError("Invalid FORGE_MODE")
 LOCAL = MODE != "production"
-if MODE == "demo" and os.getenv("DATABASE_URL"):
+if MODE in ("demo","public") and os.getenv("DATABASE_URL"):
     raise RuntimeError("Unset DATABASE_URL before starting demo mode")
-SOURCE = "demo_fixture" if LOCAL else "hibp"
+SOURCE = "demo_fixture" if MODE in ("demo","test") else "hibp"
 
 
 def dsn():
@@ -64,11 +64,11 @@ def migrate(reset=False):
         if reset:
             c.execute("DROP SCHEMA IF EXISTS forge CASCADE")
         if not c.execute("SELECT to_regclass('forge.services') AS t").fetchone()["t"]:
-            for file in ["demo", "001", "seed"]:
+            for file in (["demo","001"] if MODE == "public" else ["demo","001","seed"]):
                 c.execute(
                     (ROOT / "migrations" / f"{file}.sql").read_text(encoding="utf8")
                 )
-        for file in ("002", "003", "004"):
+        for file in ("002", "003", "004", "005"):
             c.execute((ROOT / f"migrations/{file}.sql").read_text(encoding="utf8"))
 
 

@@ -41,13 +41,14 @@ def wait_ready(child, url, token):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("mock", "demo"), default="mock")
+    parser.add_argument("--mode", choices=("mock", "demo", "public"), default="mock")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument(
         "--risk-api", choices=("responses", "chat"), default="responses"
     )
     args = parser.parse_args()
-    real = args.mode == "demo"
+    public = args.mode == "public"
+    real = args.mode != "mock"
     if os.getenv("DATABASE_URL") or os.getenv("FORGE_MODE", "demo") != "demo":
         raise SystemExit("Use an isolated demo environment")
     if not (ROOT / "sitewatch/dist/onboarding.html").is_file():
@@ -82,7 +83,8 @@ def main():
     common.update(C_TOKEN=token, PYTHONUTF8="1", PYTHONUNBUFFERED="1")
     be = dict(
         common,
-        FORGE_MODE="demo",
+        FORGE_MODE="public" if public else "demo",
+        FORGE_ADVISORIES="1" if public else "0",
         FORGE_ENGINE=args.mode,
         UI_ORIGIN="http://127.0.0.1:5173",
     )
@@ -98,6 +100,8 @@ def main():
                 "ForgeHacks2026/OpenAI/Risk"
             )
             monitor = os.getenv("MONITORING_API_KEY") or read_key()
+            if not risk and os.getenv("FORGE_ALLOW_SHARED_KEY") == "1":
+                risk = monitor
             if not risk or not monitor:
                 raise SystemExit(
                     "Demo requires separate Monitoring and Risk Agent credentials."
@@ -115,6 +119,7 @@ def main():
                         common,
                         RISK_AGENT_API_KEY=risk,
                         RISK_API=args.risk_api,
+                        RISK_MODE="public" if public else "demo",
                         RISK_DAILY_JOBS=os.getenv("RISK_DAILY_JOBS", "25"),
                     ),
                 )

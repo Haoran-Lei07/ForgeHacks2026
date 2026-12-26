@@ -66,7 +66,7 @@ elif sys.argv[1:] == ["start"]:
         password=pw.read_text(),
         autocommit=True,
     ) as c:
-        for db in ["forge_demo", "forge_test"]:
+        for db in ["forge_demo", "forge_test", "forge_public"]:
             if not c.execute(
                 "SELECT 1 FROM pg_database WHERE datname=%s", (db,)
             ).fetchone():

@@ -12,7 +12,8 @@ sys.path[:0] = [str(ROOT / folder) for folder in ("backend", "risk-agent")]
 
 
 def main():
-    from forge.contracts import Job, Report
+    from forge.contracts import JobV2, ReportV2
+    from forge.monitoring import PUBLIC_NAMES
     from forge.credentials import read_key
     from forge.source import fetch, parse
 
@@ -28,7 +29,7 @@ def main():
         (r for r in catalog if r["name"] == args.incident and r["state"] == "active"),
         None,
     )
-    if not row or not row["domain"] or len(row["excerpt"]) >= 1500:
+    if not row or not row["domain"] or row["original_length"] > 1500:
         parser.error(
             "Choose an active notice with an explicit domain and an untruncated excerpt."
         )
@@ -47,8 +48,8 @@ def main():
         parser.error("Configure a Risk Agent key before using --analyze.")
     os.environ.update(RISK_AGENT_API_KEY=key, RISK_API="responses")
     eid = uuid4()
-    job = Job(
-        schema_version="1.0",
+    job = JobV2(
+        schema_version="2.0",
         job_id=uuid4(),
         scope="service_only",
         demo=False,
@@ -62,7 +63,7 @@ def main():
             "published_at": row["published"],
             "data_classes": row["classes"],
         },
-        service={"id": uuid4(), "domain": row["domain"], "name": row["title"]},
+        service={"id": uuid4(), "domain": row["domain"], "name": PUBLIC_NAMES.get(row["domain"],row["domain"])},
         match={
             "decision": "confirmed",
             "method": "exact_domain",
@@ -73,6 +74,8 @@ def main():
             {
                 "id": eid,
                 "source": "hibp",
+                "origin_id": "hibp/" + row["name"],
+                "original_length": row["original_length"],
                 "url": row["url"],
                 "excerpt": row["excerpt"],
                 "retrieved_at": datetime.now(UTC),
@@ -83,9 +86,9 @@ def main():
         parser.error("Not a live public source.")
     with verified_models() as models:
         output, reason = assess(job)
-        report = Report.model_validate(output)
+        report = ReportV2.model_validate(output)
         if (
-            not models
+            (not models and reason != "scope_excluded")
             or str(report.job_id) != job["job_id"]
             or report.revision != job["incident"]["revision"]
         ):

@@ -1,5 +1,6 @@
 """Subscription-scoped activity. Old evidence and feedback remain visible as history only."""
 
+from .advisories import summary
 from .jobs import engine
 from .monitoring import model_mode
 
@@ -22,7 +23,7 @@ def snapshot(c, uid):
         """
     WITH activity AS (
         SELECT w.id watch_id,coalesce(j.payload_json->'incident'->>'title',i.title) title,
-          m.revision, m.method, m.reason_code reason,m.quote,e.source,j.engine,
+          m.revision, m.method, m.reason_code reason,j.report_json->>'review_reason' review_reason,m.quote,e.source,j.engine,
           CASE WHEN e.source='hibp' AND m.decision='confirmed' AND i.state='active'
             AND m.revision=i.revision AND j.state='held' AND j.report_json->>'status'='unclear'
             THEN e.external_id END bulletin_id,
@@ -54,6 +55,7 @@ def snapshot(c, uid):
             del row[k]
     return dict(
         engine=engine(),
+        advisories=summary(c),
         classifier=model_mode(),
         scheduler=status("scheduler"),
         last_beat=workers.get("scheduler", {}).get("beat"),

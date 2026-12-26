@@ -1,12 +1,13 @@
 /** Framework-independent client. Supply a fresh access token for each request. */
 export type Decision = {
-  watch_id: string; title: string; revision: number; state: string
+  review_reason?: string | null; watch_id: string; title: string; revision: number; state: string
   method: string; bulletin_id?: string | null; reviewer?: string | null; reason: string; source: string
   quote: string | null; engine: string | null; error: string | null; feedback: string | null
   detected: string; matched: string; reviewed: string | null; queued: string | null
   started: string | null; finished: string | null; delivered: string | null
 }
 export type Monitoring = {
+  advisories?: {source:string;state:string;success_at:string|null;title:string|null;url:string|null}[]
   engine: string; classifier: string; scheduler: string; risk: string
   last_beat: string | null; decisions: Decision[]; truncated: boolean
   pending: number; held: number; failed: number
@@ -51,13 +52,17 @@ export type Alert = {
   };
   sources: {
     id: string;
-    source: "demo_fixture" | "hibp";
+    source: "demo_fixture" | "hibp" | "vendor";
     url: string;
     excerpt: string;
     retrieved_at: string;
   }[];
   report: {
-    schema_version: "1.0";
+    schema_version: "1.0" | "2.0";
+    review_reason?: string | null
+    scope_notes?: string[]
+    plan?: {id:string; priority:string; title:string; steps:string[]; reason:string; done_when:string; remaining_risk:string}[]
+    citations?: {offset_unit:'unicode_code_point'; claim_index:number; field:string; verdict:'exposed'; source_id:string; passage:number; start:number; end:number; form:string}[]
     job_id: string;
     revision: number;
     status: "verified" | "unclear" | "rejected";
@@ -145,7 +150,7 @@ export function createForgeClient(
       request<{ items: Alert[]; next_cursor: string | null }>(
         "alerts?" +
           new URLSearchParams({
-            limit: String(limit),
+            limit: String(limit), detailed: "true",
             ...(cursor ? { cursor } : {}),
           }),
       ),

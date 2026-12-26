@@ -13,8 +13,11 @@ from . import terra
 from .db import LOCAL, SOURCE, db
 
 
+PUBLIC_NAMES = {"att.com": "AT&T", "experian.co.za": "Experian"}
+
+
 def model_mode():
-    if LOCAL and (
+    if LOCAL and SOURCE=="demo_fixture" and (
         os.getenv("FORGE_REVIEW_DEMO") != "1" or os.getenv("FORGE_ENGINE") != "demo"
     ):
         return "rules_only"
@@ -103,6 +106,13 @@ def assess(evidence, candidates, model, accepted_quotes=None):
 
 def queue_candidates(c):
     """Collect public candidates, including services mapped after ingestion."""
+    if SOURCE == "hibp":
+        # Names can nominate a candidate, never establish exposure or an alias.
+        for domain, name in PUBLIC_NAMES.items():
+            c.execute("""INSERT INTO services(canonical_domain,display_name,coverage)
+                VALUES(%s,%s,'mapped') ON CONFLICT(canonical_domain) DO UPDATE
+                SET display_name=excluded.display_name, coverage='mapped'
+                WHERE services.coverage='exact_only'""", (domain,name))
     c.execute("""INSERT INTO matches(incident_id,service_id,revision,decision,method,reason_code,evidence_ids)
         SELECT i.id,s.id,i.revision,'review','candidate','ambiguous_product',ARRAY[e.id]
         FROM incidents i JOIN evidence e ON e.incident_id=i.id AND e.digest=i.digest
@@ -111,7 +121,7 @@ def queue_candidates(c):
           AND strpos(lower(i.title || ' ' || e.excerpt),lower(display_name))>0
           ORDER BY canonical_domain LIMIT 5
         ) s
-        WHERE i.state='active' AND e.observed_domain IS NULL
+        WHERE i.state='active' AND e.observed_domain IS NULL AND e.source=i.source
         ON CONFLICT DO NOTHING""")
 
 
@@ -143,7 +153,7 @@ def review_pending(model, limit=5, retry_ids=None):
                       AND m.review_error IS DISTINCT FROM 'configuration_error')
                     OR (m.id=ANY(%s::uuid[]) AND m.review_error IS NOT NULL))
                 ORDER BY i.published_at DESC,m.id LIMIT 1 FOR UPDATE OF m SKIP LOCKED""",
-                (SOURCE, LOCAL, LOCAL, retry_ids, retry_ids),
+                (SOURCE, SOURCE=="demo_fixture", SOURCE=="demo_fixture", retry_ids, retry_ids),
             ).fetchone()
             if not row:
                 break
@@ -210,7 +220,10 @@ def confirm_matches(c):
     c.execute("""INSERT INTO matches(incident_id,service_id,revision,decision,method,reason_code,evidence_ids)
     SELECT i.id,s.id,i.revision,'confirmed',
     CASE WHEN a.host IS NULL THEN 'exact_domain' ELSE 'verified_alias' END,
-    'affected_domain_listed',ARRAY[e.id] FROM incidents i
+    'affected_domain_listed',ARRAY[e.id] || ARRAY(
+        SELECT v.id FROM evidence v WHERE v.incident_id=i.id AND v.source='vendor'
+        AND v.digest=i.digest AND v.notice_revision=i.revision ORDER BY v.id
+    ) FROM incidents i
     JOIN evidence e ON e.incident_id=i.id AND e.digest=i.digest
     LEFT JOIN service_aliases a ON a.host=e.observed_domain
     JOIN services s ON (a.service_id=s.id OR (a.host IS NULL AND s.canonical_domain=e.observed_domain))

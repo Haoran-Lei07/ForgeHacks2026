@@ -1,3 +1,4 @@
+import { ReportDetails } from '../components/ReportDetails'
 import { accounts, signOut } from '../services/account'
 import { apiFor } from '../services/backend'
 import { suggestion } from '../services/suggestions'
@@ -77,7 +78,7 @@ function IncidentCard({incident,site,showSite=true}:{incident:Incident,site?:Sit
  {report&&!incident.resolved&&<button className="btn secondary" disabled={busy} onClick={()=>run(()=>siteWatch.markNotRelevant(incident.id),'Alert marked not relevant.')}>Not relevant</button>}
  </div>
  <p>{incident.description}</p>
- {report&&<><p className="subtle">Report confidence: {report.confidence}. Personal exposure: unknown. {incident.backendDemo?'Fictional incident.':''} {incident.engine&&('Analysis · '+incident.engine)}</p><ReportPlan key={report.revision} actions={report.actions}/><h4>Reported findings</h4><ul className="report-claims">{report.claims.map((claim,i)=><li key={i}>{claim.text} <span className="subtle">[{claim.evidence_ids.map(id=>{const index=incident.sources?.findIndex(s=>s.id===id)??-1;return index>=0?'Evidence '+(index+1):'Evidence unavailable'}).join(', ')}]</span></li>)}</ul></>}
+ {report&&<><p className="subtle">Report confidence: {report.confidence}. Personal exposure: unknown. {incident.backendDemo?'Fictional incident.':''} {incident.engine&&('Analysis · '+incident.engine)}</p><ReportPlan key={report.job_id} actions={report.actions}/><ReportDetails key={incident.id} report={report} sources={incident.sources??[]}/><h4>Reported findings</h4><ul className="report-claims">{report.claims.map((claim,i)=><li key={i}>{claim.text} <span className="subtle">[{claim.evidence_ids.map(id=>{const index=incident.sources?.findIndex(s=>s.id===id)??-1;return index>=0?'Evidence '+(index+1):'Evidence unavailable'}).join(', ')}]</span></li>)}</ul></>}
  <div className="incident-facts"><div><span>Occurred</span><strong>{formatDate(incident.happenedAt)}</strong></div><div><span>Disclosed</span><strong>{formatDate(incident.disclosedAt)}</strong></div><div><span>Reported data classes</span><strong>{incident.dataExposed.join(', ')||'Not specified'}</strong></div></div>
  {site&&<div className="visit-note"><History size={17}/><span>{visitRelation(site,incident)}</span></div>}
  {!report&&<ReportPlan actions={actions[incident.type]}/>}

@@ -29,6 +29,13 @@
     }
   },
   "additionalProperties": false,
+  "if": {
+    "properties": {
+      "status": {
+        "const": "verified"
+      }
+    }
+  },
   "properties": {
     "schema_version": {
       "const": "1.0",
@@ -98,7 +105,7 @@
       "type": "array"
     },
     "notification_title": {
-      "maxLength": 500,
+      "maxLength": 140,
       "minLength": 1,
       "title": "Notification Title",
       "type": "string"
@@ -116,6 +123,13 @@
     "actions",
     "notification_title"
   ],
+  "then": {
+    "properties": {
+      "claims": {
+        "minItems": 1
+      }
+    }
+  },
   "title": "Report",
   "type": "object"
 }

@@ -1,14 +1,14 @@
 import idna
 import tldextract
 
-from .db import LOCAL
+from .db import SOURCE
 
 suffix = tldextract.TLDExtract(
     suffix_list_urls=(), cache_dir=None, include_psl_private_domains=True
 )
 
 
-def normalize(value, demo=LOCAL):
+def normalize(value, demo=(SOURCE=="demo_fixture")):
     try:
         host = (
             idna.encode(value.strip(), uts46=True, std3_rules=True)

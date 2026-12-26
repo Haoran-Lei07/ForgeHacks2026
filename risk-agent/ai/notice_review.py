@@ -1,6 +1,7 @@
 """Check the original notice before requesting a separate contextual reading."""
 
 import json
+from urllib.parse import urlsplit
 import re
 
 from . import model
@@ -163,6 +164,17 @@ def second_read(job, passages, checks, *, diagnostics=None):
     return True
 
 
+def trusted_notice(job, e):
+    if e["source"] == "hibp":
+        return e["url"].startswith("https://haveibeenpwned.com/Breach/")
+    domain = job["service"]["domain"]
+    url = urlsplit(e["url"])
+    return (job.get("schema_version") == "2.0" and e["source"] == "vendor"
+            and url.scheme == "https" and not url.query and not url.fragment
+            and url.netloc in {domain,"www."+domain,"security."+domain}
+            and bool(url.path.strip("/")) and not domain.endswith("haveibeenpwned.com"))
+
+
 def check_notice(job, sources, fields, reviewer=None, *, diagnostics=None):
     passages = {(rid, p.number): p for rid, text in sources.items() for p in index_text(text)}
 
@@ -174,14 +186,24 @@ def check_notice(job, sources, fields, reviewer=None, *, diagnostics=None):
         return code
 
     gaps = catalog_gaps(job["incident"]["data_classes"], fields)
-    if not fields or gaps:
+    # An internal account identifier may be explicit in a breached-record
+    # inventory even if omitted from the catalog. Require all catalog fields,
+    # the precise term in that inventory and a full contextual second read.
+    supplemental = (
+        job.get("schema_version") == "2.0" and not job["demo"]
+        and gaps == {"extra": ["account_ids"]} and len(fields) > 1
+        and any(re.search(r"\baccounts? (?:were |was )?breached with each containing "
+                          r"(?:an? )?internal IDs?\b", f.get("quote", ""), re.I)
+                for f in fields["account_ids"])
+    )
+    if not fields or (gaps and not supplemental):
         if diagnostics is not None:
             diagnostics.update(gaps)
         return "catalog_review"
     if len(fields) > 12:
         return "wire_review"
     seen, checks = set(), {}
-    simple = True
+    simple = not supplemental and len(sources) == 1
     for field, facts in fields.items():
         if not facts:
             if diagnostics is not None:
@@ -241,9 +263,8 @@ def check_notice(job, sources, fields, reviewer=None, *, diagnostics=None):
         reviewer is None
         or job["demo"]
         or any(
-            e["source"] != "hibp"
-            or len(e["excerpt"]) >= 1500
-            or not e["url"].startswith("https://haveibeenpwned.com/Breach/")
+            not trusted_notice(job,e)
+            or (len(e['excerpt']) >= 1500 and e.get('original_length') != len(e['excerpt']))
             for e in job["evidence"]
         )
     ):

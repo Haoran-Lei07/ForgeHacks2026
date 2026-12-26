@@ -1,0 +1,319 @@
+{
+  "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "properties": {
+        "offset_unit": {
+          "const": "unicode_code_point",
+          "title": "Offset Unit",
+          "type": "string"
+        },
+        "claim_index": {
+          "maximum": 11,
+          "minimum": 0,
+          "title": "Claim Index",
+          "type": "integer"
+        },
+        "field": {
+          "pattern": "^[a-z0-9_]{1,80}$",
+          "title": "Field",
+          "type": "string"
+        },
+        "verdict": {
+          "const": "exposed",
+          "title": "Verdict",
+          "type": "string"
+        },
+        "source_id": {
+          "format": "uuid",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "passage": {
+          "minimum": 1,
+          "title": "Passage",
+          "type": "integer"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "minimum": 1,
+          "title": "End",
+          "type": "integer"
+        },
+        "form": {
+          "pattern": "^[a-z0-9_]{1,64}$",
+          "title": "Form",
+          "type": "string"
+        }
+      },
+      "required": [
+        "offset_unit",
+        "claim_index",
+        "field",
+        "verdict",
+        "source_id",
+        "passage",
+        "start",
+        "end",
+        "form"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "Claim": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "evidence_ids"
+      ],
+      "title": "Claim",
+      "type": "object"
+    },
+    "StepPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9_]{1,80}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "priority": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Priority",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        },
+        "done_when": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Done When",
+          "type": "string"
+        },
+        "remaining_risk": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Remaining Risk",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "priority",
+        "title",
+        "reason",
+        "steps",
+        "done_when",
+        "remaining_risk"
+      ],
+      "title": "StepPlan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "status": {
+        "const": "verified"
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "2.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "job_id": {
+      "format": "uuid",
+      "title": "Job Id",
+      "type": "string"
+    },
+    "personal_exposure": {
+      "const": "unknown",
+      "title": "Personal Exposure",
+      "type": "string"
+    },
+    "revision": {
+      "minimum": 1,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "verified",
+        "unclear",
+        "rejected"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "unknown",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "confidence": {
+      "enum": [
+        "limited",
+        "moderate",
+        "high"
+      ],
+      "title": "Confidence",
+      "type": "string"
+    },
+    "claims": {
+      "items": {
+        "$ref": "#/$defs/Claim"
+      },
+      "maxItems": 12,
+      "title": "Claims",
+      "type": "array"
+    },
+    "actions": {
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Actions",
+      "type": "array"
+    },
+    "notification_title": {
+      "maxLength": 140,
+      "minLength": 1,
+      "title": "Notification Title",
+      "type": "string"
+    },
+    "review_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "scope_excluded",
+            "source_limit",
+            "possible_truncation",
+            "coverage",
+            "ambiguous_repeat",
+            "assessment_review",
+            "individual_impact_unknown",
+            "field_review",
+            "catalog_review",
+            "citation_review",
+            "context_review",
+            "wire_review",
+            "guidance_review",
+            "conflicting_sources",
+            "unverified_origin"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Review Reason"
+    },
+    "citations": {
+      "items": {
+        "$ref": "#/$defs/Citation"
+      },
+      "maxItems": 48,
+      "title": "Citations",
+      "type": "array"
+    },
+    "plan": {
+      "items": {
+        "$ref": "#/$defs/StepPlan"
+      },
+      "maxItems": 10,
+      "title": "Plan",
+      "type": "array"
+    },
+    "scope_notes": {
+      "items": {
+        "maxLength": 500,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 6,
+      "title": "Scope Notes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "job_id",
+    "personal_exposure",
+    "revision",
+    "status",
+    "severity",
+    "confidence",
+    "claims",
+    "actions",
+    "notification_title",
+    "review_reason",
+    "citations",
+    "plan",
+    "scope_notes"
+  ],
+  "then": {
+    "properties": {
+      "claims": {
+        "minItems": 1
+      }
+    }
+  },
+  "title": "ReportV2",
+  "type": "object"
+}

@@ -1,4 +1,6 @@
+import json
 import os
+import re
 from uuid import uuid4
 
 import httpx
@@ -6,19 +8,19 @@ from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 
 from .auth import service_secret
-from .contracts import Failure, Job, Report
+from .contracts import Failure, Job, JobV2, Report, ReportV2, parse_report
 from .db import LOCAL, MODE, db, health
 from .monitoring import confirm_matches, queue_candidates
 
 
 def engine():
-    if MODE == "production":
-        return "live/gpt-5.4-mini/v2"
+    if MODE in ("production","public"):
+        return "live/gpt-5.4-mini/v7"
     mode = os.getenv("FORGE_ENGINE", "mock" if MODE == "test" else "demo")
     if mode == "mock":
         return "mock/v2"
     if mode == "demo":
-        return "demo/gpt-5.4-mini/v2"
+        return "demo/gpt-5.4-mini/v7"
     raise ValueError("Select mock or demo explicitly")
 
 
@@ -54,6 +56,32 @@ def distribute(c):
     ON CONFLICT DO NOTHING""")
 
 
+def collect_evidence(c, row, rich=True):
+    ids = row["evidence_ids"]
+    if not 1 <= len(ids) <= 3 or len(set(ids)) != len(ids):
+        return None
+    rows = c.execute("""
+        SELECT id,source,source_url AS url,excerpt,retrieved_at,original_length,external_id,notice_revision
+        FROM evidence WHERE id=ANY(%s) AND incident_id=%s AND digest=%s
+        ORDER BY array_position(%s::uuid[],id)
+    """, (ids, row["incident_id"], row["digest"], ids)).fetchall()
+    if [x["id"] for x in rows] != ids:
+        return None
+    for e in rows:
+        revision = e.pop("notice_revision")
+        if e["source"] == "vendor" and (not rich or revision != row["revision"]):
+            return None
+        size = e.pop("original_length")
+        origin = e.pop("external_id")
+        if len(origin)>145 or not e["excerpt"].strip() or (size is not None and min(size,1500)!=len(e["excerpt"])):
+            return None
+        if rich:
+            # Old clipped rows have unknown length. Do not certify completeness.
+            e["original_length"] = size or (1501 if len(e["excerpt"]) == 1500 else len(e["excerpt"]))
+            e["origin_id"] = e["source"] + "/" + origin
+    return rows
+
+
 def reconcile():
     with db() as c:
         c.execute("SELECT pg_advisory_xact_lock(92175)")
@@ -86,18 +114,25 @@ def reconcile():
         queue_candidates(c)
         rows = c.execute("""SELECT m.id,m.method,m.reason_code,m.evidence_ids,i.id incident_id,i.title,i.revision,i.kind,
         i.occurred_on,i.published_at,i.data_classes,s.id service_id,s.canonical_domain,s.display_name,
-        e.id evidence_id,e.source,e.source_url,e.excerpt,e.retrieved_at
+        i.digest
         FROM matches m JOIN incidents i ON i.id=m.incident_id AND m.revision=i.revision
-        JOIN services s ON s.id=m.service_id JOIN evidence e ON e.id=m.evidence_ids[1] AND e.incident_id=i.id AND e.digest=i.digest
+        JOIN services s ON s.id=m.service_id
         WHERE m.decision='confirmed' AND i.state='active'
         AND EXISTS(SELECT FROM watchlist w WHERE w.service_id=m.service_id AND i.published_at>=w.created_at-interval '90 days')
         AND NOT EXISTS(SELECT FROM analysis_jobs WHERE match_id=m.id AND state<>'obsolete')""").fetchall()
         for r in rows:
-            job = Job(
-                schema_version="1.0",
+            rich = engine() != "mock/v2"
+            evidence = collect_evidence(c, r, rich)
+            if evidence is None:
+                c.execute("UPDATE matches SET review_error='incomplete_evidence' WHERE id=%s", (r["id"],))
+                continue
+            c.execute("UPDATE matches SET review_error=NULL WHERE id=%s AND review_error='incomplete_evidence'", (r["id"],))
+            model = JobV2 if rich else Job
+            job = model(
+                schema_version="2.0" if rich else "1.0",
                 job_id=uuid4(),
                 scope="service_only",
-                demo=LOCAL,
+                demo=LOCAL and MODE != "public",
                 personal_exposure="unknown",
                 incident=dict(
                     id=r["incident_id"],
@@ -124,15 +159,7 @@ def reconcile():
                     "reason_code": r["reason_code"],
                     "evidence_ids": r["evidence_ids"],
                 },
-                evidence=[
-                    {
-                        "id": r["evidence_id"],
-                        "source": r["source"],
-                        "url": r["source_url"],
-                        "excerpt": r["excerpt"],
-                        "retrieved_at": r["retrieved_at"],
-                    }
-                ],
+                evidence=evidence,
             )
             c.execute(
                 "INSERT INTO analysis_jobs(id,match_id,payload_json,engine) VALUES(%s,%s,%s,%s) ON CONFLICT DO NOTHING",
@@ -156,6 +183,35 @@ def reconcile():
         c.execute(
             """DELETE FROM services s WHERE coverage='exact_only' AND NOT EXISTS(SELECT FROM watchlist WHERE service_id=s.id)"""
         )
+
+
+def valid_citations(report, evidence):
+    # Derive quotes from the immutable job using Unicode code points, not model text.
+    passages = {}
+    for e in evidence:
+        text = e["excerpt"]
+        if e.get("original_length", len(text)) != len(text):
+            return False
+        spans = []
+        left = 0
+        for end in [m.end() for m in re.finditer(r'''[.!?。！？]+[”’"')\]]*(?=\s|$)|\r?\n+''', text)] + [len(text)]:
+            part = text[left:end]
+            if part.strip():
+                spans.append((left + len(part) - len(part.lstrip()), left + len(part.rstrip())))
+            left = end
+        passages[e["id"]] = spans
+    primary = evidence[0]["id"]
+    if any(primary not in {str(i) for i in claim.evidence_ids} for claim in report.claims):
+        return False
+    if any(e["source"] == "vendor" for e in evidence) and any(
+        {str(i) for i in claim.evidence_ids} != set(passages) for claim in report.claims
+    ):
+        return False
+    for ref in report.citations:
+        spans = passages.get(str(ref.source_id), [])
+        if ref.passage > len(spans) or spans[ref.passage - 1] != (ref.start, ref.end):
+            return False
+    return True
 
 
 def receive(report: Report):
@@ -190,6 +246,12 @@ def receive(report: Report):
             str(i) not in allowed for claim in report.claims for i in claim.evidence_ids
         ):
             return refuse(422, "unknown_evidence")
+        if report.schema_version != job["payload_json"]["schema_version"]:
+            return refuse(422, "wrong_version")
+        if isinstance(report, ReportV2) and report.status == "verified" and not valid_citations(
+            report, job["payload_json"]["evidence"]
+        ):
+            return refuse(422, "invalid_citation")
         if job["report_json"]:
             return 200 if job["report_json"] == data else refuse(409, "conflict")
         state = "completed" if report.status == "verified" else "held"
@@ -205,13 +267,15 @@ def receive(report: Report):
 def claim():
     with db() as c:
         c.execute("""UPDATE analysis_jobs SET state='failed',finished_at=now(),error_code='retry_exhausted'
-        WHERE attempts>=4 AND ((state='processing' AND lease_until<=now()) OR state='queued')""")
+        WHERE (attempts>=4 AND accepted_at IS NULL AND
+                ((state='processing' AND lease_until<=now()) OR state='queued'))
+           OR (state IN ('processing','queued') AND accepted_at<=now()-interval '1 hour')""")
         return c.execute(
             """WITH ready AS (
         SELECT j.id FROM analysis_jobs j JOIN matches m ON m.id=j.match_id
         JOIN incidents i ON i.id=m.incident_id AND m.revision=i.revision
         WHERE ((j.state='queued' AND j.next_attempt_at<=now()) OR (j.state='processing' AND j.lease_until<=now()))
-        AND i.state='active' AND m.decision='confirmed' AND j.attempts<4 AND j.engine=%s
+        AND i.state='active' AND m.decision='confirmed' AND (j.attempts<4 OR j.accepted_at IS NOT NULL) AND j.engine=%s
         AND EXISTS(SELECT FROM watchlist w WHERE w.service_id=m.service_id AND i.published_at>=w.created_at-interval '90 days')
         ORDER BY j.next_attempt_at LIMIT 1 FOR UPDATE OF j SKIP LOCKED)
         UPDATE analysis_jobs j SET state='processing',started_at=now(),error_code=NULL,attempts=attempts+1,lease_until=now()+interval '5 minutes'
@@ -220,7 +284,7 @@ def claim():
         ).fetchone()
 
 
-def failure(job_id, code, attempt=None):
+def failure(job_id, code, attempt=None, *, acknowledge_duplicate=False):
     """Replay a lost delivery with its original ID. A model retry needs a fresh cache key."""
     with db() as c:
         job = c.execute(
@@ -231,12 +295,16 @@ def failure(job_id, code, attempt=None):
             or job["state"] != "processing"
             or (attempt is not None and job["attempts"] != attempt)
         ):
-            return False
+            return acknowledge_duplicate and bool(c.execute(
+                "SELECT 1 FROM failure_receipts WHERE job_id=%s AND code=%s", (job_id,code)
+            ).fetchone())
+        if code not in ("delivery_failed","invalid_job","input_too_large"):
+            c.execute("INSERT INTO failure_receipts(job_id,code) VALUES (%s,%s) ON CONFLICT DO NOTHING", (job_id,code))
         retry = code in ("provider_busy", "delivery_failed") and job["attempts"] < 4
         key = uuid4() if retry and code == "provider_busy" else job["id"]
         c.execute(
             """UPDATE analysis_jobs SET id=%s,payload_json=jsonb_set(payload_json,'{job_id}',to_jsonb(%s::text)),
-             state=%s,error_code=%s,lease_until=NULL,
+             state=%s,error_code=%s,lease_until=NULL,accepted_at=NULL,
              next_attempt_at=now()+interval '10 seconds'*power(2,attempts-1),
              finished_at=CASE WHEN %s THEN NULL ELSE now() END WHERE id=%s""",
             (key, str(key), "queued" if retry else "failed", code, retry, job_id),
@@ -256,20 +324,25 @@ def dispatch(limit=50):
         count += 1
         payload = row["payload_json"]
         try:
-            if payload.get("demo") is not LOCAL:
+            if payload.get("demo") != (LOCAL and MODE != "public"):
                 raise ValueError("Mixed deployment modes")
             if url is None:
                 from .mock_c import simulate
 
                 result = simulate(Job.model_validate(payload))
             else:
+                wire = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+                if len(wire) > 65536:
+                    failure(row["id"], "input_too_large", row["attempts"])
+                    continue
                 response = httpx.post(
                     url,
-                    json=payload,
+                    content=wire,
                     timeout=15,
                     follow_redirects=False,
                     trust_env=False,
                     headers={
+                        "Content-Type": "application/json",
                         "Idempotency-Key": str(row["id"]),
                         "Authorization": "Bearer " + token,
                     },
@@ -277,6 +350,15 @@ def dispatch(limit=50):
                 if response.status_code == 202 and response.json().get("job_id") == str(
                     row["id"]
                 ):
+                    # The receiver checks the original fingerprint and returns the
+                    # stored result on replay. Pending receipts have a finite budget.
+                    with db() as c:
+                        c.execute("""UPDATE analysis_jobs SET accepted_at=coalesce(accepted_at,now())
+                            WHERE id=%s AND state='processing' AND attempts=%s""",
+                            (row["id"],row["attempts"]))
+                    continue
+                if response.status_code == 413:
+                    failure(row["id"], "input_too_large", row["attempts"])
                     continue
                 if response.status_code in (400, 401, 403, 404, 409, 422):
                     failure(
@@ -296,7 +378,7 @@ def dispatch(limit=50):
                         raise ValueError()
                     failure(row["id"], failed.error_code, row["attempts"])
                     continue
-                result = Report.model_validate(data)
+                result = parse_report(data)
             if result.job_id != row["id"] or receive(result) != 200:
                 raise ValueError()
         except (ValueError, ValidationError, httpx.HTTPError, AttributeError):

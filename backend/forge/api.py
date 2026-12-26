@@ -28,11 +28,11 @@ from .contracts import (
     Feedback,
     FeedbackResult,
     Inbox,
-    Receipt,
+    Receipt, ReportV2, CheckReceipt, Minimum, Preferences,
     Report,
     WatchList,
 )
-from .db import LOCAL, db, digest, health
+from .db import LOCAL, SOURCE, db, digest, health
 from .domains import normalize
 from .jobs import engine, failure, receive, reconcile
 
@@ -74,7 +74,7 @@ async def validation(request, exc):
     return JSONResponse({"detail": "invalid_request"}, 422)
 
 
-@app.get("/v1/notifications")
+@app.get("/v1/notifications", response_model=Preferences)
 def preferences(uid=Depends(user)):
     with db() as c:
         row = c.execute(
@@ -83,7 +83,7 @@ def preferences(uid=Depends(user)):
     return {"available": mail.available(), "minimum": row["minimum"] if row else "off"}
 
 
-@app.post("/v1/notifications")
+@app.post("/v1/notifications", response_model=Minimum)
 def set_preferences(
     minimum: Literal["off", "medium", "high", "critical"], uid=Depends(user)
 ):
@@ -140,6 +140,7 @@ def lock(c, uid):
     response_model=BatchResult,
     responses={
         202: {"description": "Queued", "model": BatchResult},
+        422: {"model": BatchResult | dict[str, str], "description": "Invalid batch or rejected domains"},
         409: {"description": "Key conflict"},
         429: {"description": "Rate limited"},
     },
@@ -236,6 +237,9 @@ def batch(
             c.execute("INSERT INTO check_items VALUES(%s,%s)", (check, wid))
     if added:
         bg.add_task(reconcile)
+        if SOURCE == "hibp":
+            from .monitoring import classifier, review_pending
+            bg.add_task(review_pending, classifier(), limit=2)
     return JSONResponse(reply, code)
 
 
@@ -256,7 +260,7 @@ def remove(id: UUID, uid=Depends(user)):
     return Response(status_code=204)
 
 
-@app.post("/v1/checks", status_code=202)
+@app.post("/v1/checks", status_code=202, response_model=CheckReceipt)
 def scan(
     bg: BackgroundTasks,
     retry_failed: bool = False,
@@ -292,7 +296,7 @@ def scan(
                 """UPDATE analysis_jobs SET state='obsolete' WHERE id IN (
               SELECT j.id FROM analysis_jobs j JOIN matches m ON m.id=j.match_id
               JOIN watchlist w ON w.service_id=m.service_id JOIN check_items ci ON ci.watch_id=w.id
-              WHERE ci.check_id=%s AND j.state='failed' AND j.engine=%s
+              WHERE ci.check_id=%s AND j.state='failed' AND j.engine=%s AND j.error_code IS DISTINCT FROM 'input_too_large'
               ORDER BY j.queued_at LIMIT 3)""",
                 (check_id, engine()),
             ).rowcount
@@ -325,7 +329,7 @@ def check(id: UUID, uid=Depends(user)):
         counts = c.execute(
             """SELECT count(*) matched_count,
         count(*) FILTER(WHERE j.state IN ('processing','queued') OR j.state IS NULL) pending_reports,
-        count(*) FILTER(WHERE j.state='held') held_reports, count(*) FILTER(WHERE j.state='failed') failed_reports
+        count(*) FILTER(WHERE j.state='held') held_reports, count(*) FILTER(WHERE j.state='failed' OR m.review_error IS NOT NULL) failed_reports
         FROM check_items ci JOIN watchlist w ON w.id=ci.watch_id
         JOIN matches m ON m.service_id=w.service_id AND m.decision='confirmed'
         JOIN incidents i ON i.id=m.incident_id AND i.revision=m.revision AND i.state='active'
@@ -338,7 +342,7 @@ def check(id: UUID, uid=Depends(user)):
 
 @app.get("/v1/alerts", response_model=Inbox)
 def inbox(
-    cursor: UUID | None = None, limit: int = Query(20, ge=1, le=100), uid=Depends(user)
+    detailed: bool = False, cursor: UUID | None = None, limit: int = Query(20, ge=1, le=100), uid=Depends(user)
 ):
     with db() as c:
         rows = c.execute(
@@ -350,6 +354,18 @@ def inbox(
         ORDER BY a.created_at DESC,a.id DESC LIMIT %s""",
             (uid, engine(), cursor, cursor, uid, limit + 1),
         ).fetchall()
+        for row in rows:
+            row["sources"] = [
+                {k: v for k,v in e.items() if k not in ("original_length", "origin_id")}
+                for e in row["sources"]
+            ]
+            if not detailed and row["report"]["schema_version"] == "2.0":
+                row["report"] = {k:v for k,v in row["report"].items() if k in Report.model_fields}
+                row["report"]["schema_version"] = "1.0"
+                row["sources"] = [s for s in row["sources"] if s["source"] != "vendor"]
+                allowed = {s["id"] for s in row["sources"]}
+                for claim in row["report"]["claims"]:
+                    claim["evidence_ids"] = [i for i in claim["evidence_ids"] if i in allowed]
         return {
             "items": rows[:limit],
             "next_cursor": rows[limit - 1]["id"] if len(rows) > limit else None,
@@ -373,9 +389,9 @@ def feedback(id: UUID, body: Feedback, uid=Depends(user)):
     dependencies=[Depends(service)],
     response_model=Receipt,
 )
-def callback(report: Report | Failure):
+def callback(report: ReportV2 | Report | Failure):
     if isinstance(report, Failure):
-        if not failure(report.job_id, report.error_code):
+        if not failure(report.job_id, report.error_code, acknowledge_duplicate=True):
             raise HTTPException(409)
         return {"job_id": report.job_id, "accepted": True}
     code = receive(report)

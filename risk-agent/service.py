@@ -13,20 +13,22 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from jsonschema.exceptions import ValidationError
 from bridge import inputs, assess
+from ai.notice_review import trusted_notice
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from ai.model import ProviderError
 
-LIVE = os.getenv("RISK_MODE", "demo") == "live"
-DB = Path(__file__).with_name('agent-live.sqlite' if LIVE else 'agent-v2.sqlite')
+PUBLIC = os.getenv("RISK_MODE") == "public"
+LIVE = os.getenv("RISK_MODE", "demo") in ("live","public")
+DB = Path(__file__).with_name('agent-public-v7.sqlite' if PUBLIC else ('agent-live-v7.sqlite' if LIVE else 'agent-demo-v7.sqlite'))
 AUTH = 'Bearer ' + os.getenv('C_TOKEN','' if LIVE else 'demo-c')
-CALLBACK = os.getenv("C_CALLBACK","") if LIVE else 'http://127.0.0.1:8000/internal/v1/analysis-results'
+CALLBACK = os.getenv("C_CALLBACK","") if LIVE and not PUBLIC else 'http://127.0.0.1:8000/internal/v1/analysis-results'
 
 
 def allowed(job, live):
     if live:
-        return (not job["demo"] and all(e["source"]=="hibp"
-            and e["url"].startswith("https://haveibeenpwned.com/Breach/") for e in job["evidence"]))
+        return (not job["demo"] and job["evidence"][0]["source"]=="hibp"
+                and all(trusted_notice(job,e) for e in job["evidence"]))
     return (job["demo"] and job["service"]["domain"]=="notes.example"
         and len(job["evidence"])==1 and job["evidence"][0]["source"]=="demo_fixture"
         and job["evidence"][0]["excerpt"]=="Some Notes Example support requests exposed email addresses.")
@@ -86,12 +88,22 @@ def process():
                    (json.dumps(report),reason,key))
     detail = json.dumps(diagnostics, separators=(',', ':')) if diagnostics else ''
     print('Agent C:', key, reason, detail, flush=True)
-    # The backend retries with the same key if the callback is lost.
-    try:
-        with httpx.Client(trust_env=False, timeout=5, follow_redirects=False) as client:
-            client.post(CALLBACK, json=report, headers={'Authorization':AUTH}).raise_for_status()
-    except httpx.HTTPError:
-        print('Callback failed. Cached report available on redelivery.',flush=True)
+    # Persist before delivery. Never repeat inference to recover a lost receipt.
+    for attempt in range(2):
+        try:
+            with httpx.Client(trust_env=False, timeout=5, follow_redirects=False) as client:
+                response = client.post(CALLBACK, json=report, headers={'Authorization': AUTH})
+                if response.status_code in (400, 401, 403, 404, 409, 413, 422):
+                    print('Callback rejected', response.status_code, flush=True)
+                    break
+                response.raise_for_status()
+                receipt = response.json()
+                if (isinstance(receipt, dict) and receipt.get('job_id') == key
+                        and receipt.get('accepted') is True):
+                    return True
+        except (httpx.HTTPError, ValueError):
+            pass
+    print('Callback unconfirmed. Cached result available on redelivery.', flush=True)
     return True
 
 
@@ -107,11 +119,13 @@ def work(stop):
 
 @asynccontextmanager
 async def lifespan(app):
-    if os.getenv("RISK_MODE","demo") not in ("demo","live") or os.getenv("RISK_API","chat") not in ("responses","chat"):
+    if os.getenv("RISK_MODE","demo") not in ("demo","live","public") or os.getenv("RISK_API","chat") not in ("responses","chat"):
         raise RuntimeError("Invalid risk configuration")
     if int(os.getenv("RISK_DAILY_JOBS","25"))<1:
         raise RuntimeError("Set a positive daily job limit")
-    if LIVE:
+    if PUBLIC and (len(AUTH)<39 or not os.getenv("RISK_AGENT_API_KEY")):
+        raise RuntimeError("Public replay requires a private service token and a Risk Agent key")
+    if LIVE and not PUBLIC:
         url=urlsplit(CALLBACK)
         if not os.getenv("RISK_AGENT_API_KEY") or len(AUTH)<39 or url.scheme!="https" or not url.hostname or url.username or url.path!="/internal/v1/analysis-results" or url.query or url.fragment:
             raise RuntimeError("Set a private C_TOKEN and HTTPS C_CALLBACK")
@@ -138,7 +152,7 @@ def health(authorization:str=Header('')):
         raise HTTPException(401)
     if not app.state.worker.is_alive():
         raise HTTPException(503)
-    return {"engine":("live" if LIVE else "demo")+"/gpt-5.4-mini/v2"}
+    return {"engine":("live" if LIVE else "demo")+"/gpt-5.4-mini/v7"}
 
 
 @app.post('/internal/v1/analysis-jobs')

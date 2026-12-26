@@ -1,6 +1,10 @@
 """Scheduled checks and dependency status. No provider calls in health probes."""
 
 import logging
+import os
+from threading import Thread
+
+from . import advisories
 import time
 
 import httpx
@@ -46,9 +50,16 @@ def run(stop, initial_sync=True):
 
     due = 0 if initial_sync else time.monotonic() + 3600
     maintenance = 0
+    feed_due = 0
+    feed = None
     while not stop.is_set():
         try:
             now = time.monotonic()
+            if now >= feed_due and os.getenv("FORGE_ADVISORIES") == "1":
+                feed_due = now + 3600
+                if feed is None or not feed.is_alive():
+                    feed = Thread(target=advisories.refresh, daemon=True)
+                    feed.start()
             if now >= due:
                 due = now + 3600
                 sync()

@@ -64,7 +64,8 @@ function BackendFeedback({state}:{state:WatchState}){
  const mode=backend.monitoring?.engine.split("/")[0]
  const failed=checks.some(c=>c?.status==='failed'||c?.status==='partial')
  return <>
- {(mode==='mock'||mode==='demo')&&<div className="banner muted"><Shield size={17}/><span>
+ {mode==='live'&&<div className="banner muted"><Shield size={17}/><span>Public HIBP catalog · AI review of service incidents. Personal exposure remains unknown.</span></div>}
+ {(mode==='mock' ||mode==='demo')&&<div className="banner muted"><Shield size={17}/><span>
    {mode==='mock'?'Simulated risk reports':'AI risk analysis'} · Fictional catalog only. Live breaches are not checked.
  </span></div>}
  {backend.monitoring?.classifier==='configuration_error'&&<div className="banner warning">Monitoring Agent credentials unavailable. Ambiguous matches need review.</div>}
@@ -94,10 +95,10 @@ export function SourceLink({incident}:{incident:Incident}){
    }catch{return null}
  }
  if(incident.sources)return <div className="source-list">
-   {incident.sources.map((source,i)=>{const url=source.source==="hibp"?safeUrl(source.url):null;return <div key={source.id}><strong>Evidence {i+1} · {source.source==='hibp'?'Have I Been Pwned':'Fictional demo fixture'}</strong><p>{source.excerpt}</p>{url&&<a href={url} target="_blank" rel="noreferrer noopener" className="text-link">View source <ArrowUpRight size={14}/></a>}</div>})}
+   {incident.sources.map((source,i)=>{const url=source.source==="hibp"?safeUrl(source.url):null;return <div key={source.id}><strong>Evidence {i+1} · {source.source==='hibp'?'Have I Been Pwned':source.source==='vendor'?'Reviewed official notice · '+source.url:'Fictional demo fixture'}</strong><p>{source.excerpt}</p>{url&&<a href={url} target="_blank" rel="noreferrer noopener" className="text-link">View source <ArrowUpRight size={14}/></a>}</div>})}
    {incident.sources.some(s=>s.source==='hibp')&&<a className="text-link" href="https://haveibeenpwned.com/" target="_blank" rel="noreferrer noopener">Data: Have I Been Pwned (CC BY 4.0)</a>}
  </div>
  return <a href={incident.sourceLink} target="_blank" rel="noreferrer noopener" className="text-link">Illustrative source <ArrowUpRight size={14}/><span className="sr-only"> (fictional, not a live advisory)</span></a>
 }
-export function DemoNote(){const {state}=useApp();return <div className="demo-note"><Shield size={15} aria-hidden="true"/>{accounts?'Signed in':state?.backend?'Local backend demo · '+state.backend.user:state?.demo?'Offline demo · all incidents fictional':'Offline mode · no backend connected'}</div>}
+export function DemoNote(){const {state}=useApp();return <div className="demo-note"><Shield size={15} aria-hidden="true"/>{accounts?'Signed in':state?.backend?(state.backend.monitoring?.engine.startsWith('live/')?'Public catalog · local account · ':'Local backend demo · ')+state.backend.user:state?.demo?'Offline demo · all incidents fictional':'Offline mode · no backend connected'}</div>}
 export function CheckButton({domain,full=false}:{domain?:string,full?:boolean}){const {run,busy,offline,state}=useApp();return <button className="btn primary" disabled={busy||offline||(!full&&!domain)} onClick={()=>run(()=>state?.backend?siteWatch.requestCheck(domain):siteWatch.runCheck(domain),state?.backend?'Check requested. Recent source data may be reused.':state?.demo?'Mock check completed.':'No backend connected.')}><Clock3 size={16} className={busy?'spin':''}/>{busy?'Checking…':state?.backend?(full?'Check now':'Check site'):full?'Check all sites':'Check now'}</button>}

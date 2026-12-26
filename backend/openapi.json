@@ -19,7 +19,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Preferences"
+                }
               }
             }
           }
@@ -55,7 +57,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Minimum"
+                }
               }
             }
           },
@@ -176,21 +180,32 @@
               }
             }
           },
+          "422": {
+            "description": "Invalid batch or rejected domains",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/BatchResult"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "title": "Response 422 Batch V1 Watchlist Batch Post"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Key conflict"
           },
           "429": {
             "description": "Rate limited"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
@@ -276,7 +291,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CheckReceipt"
+                }
               }
             }
           },
@@ -348,6 +365,16 @@
           }
         ],
         "parameters": [
+          {
+            "name": "detailed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Detailed"
+            }
+          },
           {
             "name": "cursor",
             "in": "query",
@@ -467,6 +494,9 @@
               "schema": {
                 "anyOf": [
                   {
+                    "$ref": "#/components/schemas/ReportV2"
+                  },
+                  {
                     "$ref": "#/components/schemas/Report"
                   },
                   {
@@ -554,6 +584,65 @@
   },
   "components": {
     "schemas": {
+      "AdvisoryFeed": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "success_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success At"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "state",
+          "success_at",
+          "title",
+          "url"
+        ],
+        "title": "AdvisoryFeed"
+      },
       "Alert": {
         "properties": {
           "engine": {
@@ -585,11 +674,19 @@
             "title": "Status"
           },
           "report": {
-            "$ref": "#/components/schemas/Report"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportV2"
+              },
+              {
+                "$ref": "#/components/schemas/Report"
+              }
+            ],
+            "title": "Report"
           },
           "sources": {
             "items": {
-              "$ref": "#/components/schemas/Evidence"
+              "$ref": "#/components/schemas/PublishedSource"
             },
             "type": "array",
             "title": "Sources"
@@ -770,6 +867,90 @@
         ],
         "title": "Check"
       },
+      "CheckReceipt": {
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Check Id"
+          },
+          "watch_count": {
+            "type": "integer",
+            "title": "Watch Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "check_id",
+          "watch_count"
+        ],
+        "title": "CheckReceipt"
+      },
+      "Citation": {
+        "properties": {
+          "offset_unit": {
+            "type": "string",
+            "const": "unicode_code_point",
+            "title": "Offset Unit"
+          },
+          "claim_index": {
+            "type": "integer",
+            "maximum": 11.0,
+            "minimum": 0.0,
+            "title": "Claim Index"
+          },
+          "field": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,80}$",
+            "title": "Field"
+          },
+          "verdict": {
+            "type": "string",
+            "const": "exposed",
+            "title": "Verdict"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "passage": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Passage"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "End"
+          },
+          "form": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,64}$",
+            "title": "Form"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "offset_unit",
+          "claim_index",
+          "field",
+          "verdict",
+          "source_id",
+          "passage",
+          "start",
+          "end",
+          "form"
+        ],
+        "title": "Citation"
+      },
       "Claim": {
         "properties": {
           "text": {
@@ -823,6 +1004,34 @@
           "reason": {
             "type": "string",
             "title": "Reason"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "scope_excluded",
+                  "source_limit",
+                  "possible_truncation",
+                  "coverage",
+                  "ambiguous_repeat",
+                  "assessment_review",
+                  "individual_impact_unknown",
+                  "field_review",
+                  "catalog_review",
+                  "citation_review",
+                  "context_review",
+                  "wire_review",
+                  "guidance_review",
+                  "conflicting_sources",
+                  "unverified_origin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
           },
           "quote": {
             "anyOf": [
@@ -1015,6 +1224,7 @@
           },
           "excerpt": {
             "type": "string",
+            "minLength": 1,
             "title": "Excerpt"
           },
           "retrieved_at": {
@@ -1333,8 +1543,35 @@
         ],
         "title": "Match"
       },
+      "Minimum": {
+        "properties": {
+          "minimum": {
+            "type": "string",
+            "enum": [
+              "off",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Minimum"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "minimum"
+        ],
+        "title": "Minimum"
+      },
       "Monitoring": {
         "properties": {
+          "advisories": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisoryFeed"
+            },
+            "type": "array",
+            "title": "Advisories"
+          },
           "engine": {
             "type": "string",
             "title": "Engine"
@@ -1403,6 +1640,76 @@
         ],
         "title": "Monitoring"
       },
+      "Preferences": {
+        "properties": {
+          "minimum": {
+            "type": "string",
+            "enum": [
+              "off",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Minimum"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "minimum",
+          "available"
+        ],
+        "title": "Preferences"
+      },
+      "PublishedSource": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "demo_fixture",
+              "hibp",
+              "vendor"
+            ],
+            "title": "Source"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2083,
+            "minLength": 1,
+            "format": "uri",
+            "title": "Url"
+          },
+          "excerpt": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Excerpt"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "url",
+          "excerpt",
+          "retrieved_at"
+        ],
+        "title": "PublishedSource"
+      },
       "Receipt": {
         "properties": {
           "job_id": {
@@ -1444,6 +1751,20 @@
         "title": "Rejection"
       },
       "Report": {
+        "if": {
+          "properties": {
+            "status": {
+              "const": "verified"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "claims": {
+              "minItems": 1
+            }
+          }
+        },
         "properties": {
           "schema_version": {
             "type": "string",
@@ -1514,7 +1835,7 @@
           },
           "notification_title": {
             "type": "string",
-            "maxLength": 500,
+            "maxLength": 140,
             "minLength": 1,
             "title": "Notification Title"
           }
@@ -1534,6 +1855,170 @@
           "notification_title"
         ],
         "title": "Report"
+      },
+      "ReportV2": {
+        "if": {
+          "properties": {
+            "status": {
+              "const": "verified"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "claims": {
+              "minItems": 1
+            }
+          }
+        },
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "2.0",
+            "title": "Schema Version"
+          },
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "personal_exposure": {
+            "type": "string",
+            "const": "unknown",
+            "title": "Personal Exposure"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "unclear",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Severity"
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "limited",
+              "moderate",
+              "high"
+            ],
+            "title": "Confidence"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/Claim"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Claims"
+          },
+          "actions": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Actions"
+          },
+          "notification_title": {
+            "type": "string",
+            "maxLength": 140,
+            "minLength": 1,
+            "title": "Notification Title"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "scope_excluded",
+                  "source_limit",
+                  "possible_truncation",
+                  "coverage",
+                  "ambiguous_repeat",
+                  "assessment_review",
+                  "individual_impact_unknown",
+                  "field_review",
+                  "catalog_review",
+                  "citation_review",
+                  "context_review",
+                  "wire_review",
+                  "guidance_review",
+                  "conflicting_sources",
+                  "unverified_origin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "maxItems": 48,
+            "title": "Citations"
+          },
+          "plan": {
+            "items": {
+              "$ref": "#/components/schemas/StepPlan"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Plan"
+          },
+          "scope_notes": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Scope Notes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "job_id",
+          "personal_exposure",
+          "revision",
+          "status",
+          "severity",
+          "confidence",
+          "claims",
+          "actions",
+          "notification_title",
+          "review_reason",
+          "citations",
+          "plan",
+          "scope_notes"
+        ],
+        "title": "ReportV2"
       },
       "Service": {
         "properties": {
@@ -1559,6 +2044,68 @@
           "domain"
         ],
         "title": "Service"
+      },
+      "StepPlan": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{1,80}$",
+            "title": "Id"
+          },
+          "priority": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Priority"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "steps": {
+            "items": {
+              "type": "string",
+              "maxLength": 500,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Steps"
+          },
+          "done_when": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Done When"
+          },
+          "remaining_risk": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Remaining Risk"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "priority",
+          "title",
+          "reason",
+          "steps",
+          "done_when",
+          "remaining_risk"
+        ],
+        "title": "StepPlan"
       },
       "ValidationError": {
         "properties": {
