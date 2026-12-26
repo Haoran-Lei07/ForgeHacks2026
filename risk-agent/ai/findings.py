@@ -15,6 +15,10 @@ class InvalidSubmission(ValueError):
         self.diagnostic = diagnostic
 
 
+class EvidenceMismatch(InvalidSubmission):
+    """A well-formed decision cannot be justified by its cited wording."""
+
+
 def validate_submission(payload, indexed, terms=None):
     if not isinstance(payload, dict) or set(payload) != {'reports'}:
         raise InvalidSubmission('Expected a report list')
@@ -55,38 +59,34 @@ def validate_submission(payload, indexed, terms=None):
                 text = raw['term']
                 if isinstance(text, str) and text.strip() and text in p.quote:
                     continue
+            if not isinstance(raw['term'], str) or not raw['term'].strip():
+                raise InvalidSubmission('Invalid evidence phrase')
             term = source_term(field, raw['term'], p.quote, matches)
             if term is None:
-                raise InvalidSubmission(
+                raise EvidenceMismatch(
                     f'Evidence phrase missing from cited passage (report {key}, passage {n}, {field})',
                     {'report': key, 'passage': n, 'field': field,
-                     'submitted_term': raw['term'] if isinstance(raw['term'], str) else None,
+                     'submitted_term': raw['term'],
                      'source': p.quote, 'candidates': matches.get(field, [])})
             field = specific_field(field, term)
             # Unmapped phrases remain separate, pending human classification.
             name = 'other:' + ' '.join(term.casefold().split()) if field == 'other' else field
-            identity = (key, n, name, verdict)
+            # A population prefix on a single marked term does not constitute
+            # another mention. Keep any genuinely different wording for review.
+            local = matches.get(field, ())
+            if len(local) == 1 and term != local[0] and term.endswith(' ' + local[0]):
+                prefix = term[:-len(local[0])].strip().casefold()
+                if prefix in ('user', 'customer', 'member', 'their') and p.quote.count(local[0]) == 1:
+                    term = local[0]
+            # Collapse only identical references. Different source phrases
+            # are evidence, even for one field and verdict in one passage.
+            identity = (key, n, name, verdict, term)
             if identity in unique:
-                # Two paths to the same claim (e.g. broad + specific) are one
-                # observation. Never let repetition add weight to the claim.
-                old_form, old_term = unique[identity]
-                if form != old_form:
+                if form != unique[identity]:
                     raise InvalidSubmission(
                         f'Inconsistent duplicate forms (report {key}, passage {n}, {field})')
-                if old_term == term:
-                    continue
-                # Only merge two differently worded labels if both resolve to
-                # the same unambiguous source mention. Preserve other details.
-                if len(matches.get(field, [])) == 1:
-                    anchor = matches[field][0]
-                    if (anchor in old_term and anchor in term
-                            and p.quote.count(anchor) == 1):
-                        continue
-                raise InvalidSubmission(
-                    f'Ambiguous repeated finding (report {key}, passage {n}, {field})',
-                    {'report':key, 'passage':n, 'field':field,
-                     'terms':[old_term,term], 'source':p.quote})
-            unique[identity] = (form, term)
+                continue
+            unique[identity] = form
             facts[name].append(dict(source_id=key, passage=n, start=p.start, end=p.end,
                                     quote=p.quote, term=term, verdict=verdict, form=form))
     if pending:
@@ -105,12 +105,29 @@ def build_field(name, items):
     items = sorted(items, key=lambda e: (e['source_id'], e['passage'], e['verdict']))
     unknown = name.startswith('other:')
     verdict = decide(items)
-    return dict(label=items[0]['term'] if unknown else label(name),
+    by_passage = defaultdict(list)
+    for item in items:
+        by_passage[item['source_id'], item['passage']].append(item)
+    ambiguous = False
+    for rows in by_passage.values():
+        if len(rows) < 2:
+            continue
+        # Two different exact aliases can both support the same claim. Never
+        # accept an arbitrary literal as corroboration for a recognized term.
+        local = candidates(rows[0]['quote']).get(name, ())
+        if (len({e['verdict'] for e in rows}) > 1
+                or any(e['term'] not in local for e in rows)):
+            ambiguous = True
+            break
+    record = dict(label=items[0]['term'] if unknown else label(name),
                 verdict=verdict, needs_review=unknown or verdict in ('unclear', 'conflicting'),
                 source_ids=sorted({e['source_id'] for e in items}),
                 details=list(dict.fromkeys(e['term'] for e in items)),
                 forms=sorted({e['form'] for e in items} - {'none'}),
                 evidence=items)
+    if ambiguous:
+        record.update(needs_review=True, reason='ambiguous_repeat')
+    return record
 
 
 def summarize_group(key, group):

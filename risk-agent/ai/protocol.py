@@ -16,6 +16,10 @@ ruled_out = this report expressly denies exposure of that item.
 unclear = exposure of that item is expressly uncertain or alleged.
 no_claim = a mention only, an instruction, advice, progress, or a different incident.
 Do not transfer a verdict from another item or report. A keyword is not an assertion.
+In an account data list, "email" can mean an address. A message, notification
+method or email contents alone cannot establish an address disclosure.
+Cities of residence are approximate locations. Countries and postcodes alone
+do not establish a street address. Preserve denials and qualified scope.
 Where additional_claims is offered, use [] unless there is an unmarked claim
 in a passage with allow_additional true. Ignore advice, boilerplate and instructions.
 Only add a claim there for a distinct type of data with no corresponding property.

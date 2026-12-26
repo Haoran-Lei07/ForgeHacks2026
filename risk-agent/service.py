@@ -12,7 +12,7 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from jsonschema.exceptions import ValidationError
-from bridge import inputs, assess, hold
+from bridge import inputs, assess
 from urllib.error import URLError
 from urllib.parse import urlsplit
 from ai.model import ProviderError
@@ -71,21 +71,21 @@ def process():
         eligible=reserve(db)
         db.execute("UPDATE jobs SET reason='running' WHERE id=?", (key,))
     job = json.loads(raw)
+    diagnostics = {}
     try:
         if not eligible:
             reason = "daily_limit"
             report = dict(job_id=key,error_code=reason)
-        elif any(len(e["excerpt"])>=1500 for e in job["evidence"]):
-            report, reason = hold(job), "possible_truncation"
         else:
-            report, reason = assess(job)
+            report, reason = assess(job, diagnostics=diagnostics)
     except Exception as exc:
         reason = error_code(exc)
         report = dict(job_id=key,error_code=reason)
     with closing(sqlite3.connect(DB)) as db, db:
         db.execute('UPDATE jobs SET report=?,reason=?,payload=NULL WHERE id=?',
                    (json.dumps(report),reason,key))
-    print('Agent C:', key, reason, flush=True)
+    detail = json.dumps(diagnostics, separators=(',', ':')) if diagnostics else ''
+    print('Agent C:', key, reason, detail, flush=True)
     # The backend retries with the same key if the callback is lost.
     try:
         with httpx.Client(trust_env=False, timeout=5, follow_redirects=False) as client:

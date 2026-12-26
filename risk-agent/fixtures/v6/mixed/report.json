@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "job_id": "00000000-0000-4000-8000-000000000021",
+  "revision": 2,
+  "personal_exposure": "unknown",
+  "status": "unclear",
+  "severity": "unknown",
+  "confidence": "limited",
+  "claims": [],
+  "actions": [],
+  "notification_title": "Service notice pending review"
+}

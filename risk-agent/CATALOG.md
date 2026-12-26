@@ -1,6 +1,6 @@
-# M4 data catalog
+# V6 data catalog
 
-28 categories contain 297 specific types and 28 broad group labels. The fallback preserves unfamiliar terms for review. Each supported ID below is accepted by the final tool. An entry in the catalog does not imply a measured detection accuracy.
+28 categories contain 299 specific types and 28 broad group labels. The severity policy still covers 297 specific types. Website activity and warranty claims require review. The fallback preserves unfamiliar terms for review. Each supported ID below is accepted by the final tool. An entry in the catalog does not imply a measured detection accuracy.
 
 ## Credentials (`credentials`)
 
@@ -307,6 +307,7 @@
 - Advertising profiles (`advertising_profiles`)
 - Analytics events (`analytics_events`)
 - Purchase intent (`purchase_intent`)
+- Website activity (`website_activity`) — review only
 
 ## Customer and purchase records (`commerce`)
 
@@ -326,6 +327,7 @@
 - Returns (`returns`)
 - Support tickets (`support_tickets`)
 - Account status (`account_status`)
+- Warranty claims (`warranty_claims`) — review only
 
 ## Legal and public service records (`legal`)
 

@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "job_id": "00000000-0000-4000-8000-000000000011",
+  "scope": "service_only",
+  "personal_exposure": "unknown",
+  "demo": true,
+  "incident": {
+    "id": "00000000-0000-4000-8000-000000000012",
+    "revision": 1,
+    "kind": "breach",
+    "title": "Notes Example",
+    "occurred_on": "2026-12-18",
+    "published_at": "2026-12-22T14:00:00Z",
+    "data_classes": [
+      "Email addresses"
+    ]
+  },
+  "service": {
+    "id": "00000000-0000-4000-8000-000000000013",
+    "name": "Notes Example",
+    "domain": "notes.example"
+  },
+  "match": {
+    "decision": "confirmed",
+    "method": "exact_domain",
+    "reason_code": "affected_domain_listed",
+    "evidence_ids": [
+      "00000000-0000-4000-8000-000000000014"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "source": "demo_fixture",
+      "url": "https://notes.example/security/NotesDemo",
+      "excerpt": "Some Notes Example support requests exposed email addresses.",
+      "retrieved_at": "2026-12-23T13:00:00Z"
+    }
+  ]
+}

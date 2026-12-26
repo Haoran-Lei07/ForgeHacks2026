@@ -3,7 +3,7 @@ import json
 
 from .catalog import OWNER
 from .decisions import bind_report, expand_decisions
-from .findings import InvalidSubmission, reconcile
+from .findings import EvidenceMismatch, InvalidSubmission, reconcile
 from .protocol import INSTRUCTIONS, FINAL, PASSWORD_NOTE, allowed_tools
 from .sources import index_text, read_input
 
@@ -68,6 +68,9 @@ def analyze_incident(incident, mode='openai', *, on_rejection=None, reviewed_fac
     result = dict(schema_version='4.0', incident_id=incident['incident_id'],
                   domain=incident['domain'], mode=mode, activity=[], evidence=[],
                   unread_ids=sorted(reports), status='needs_review')
+    if 'revision' in incident:
+        # Bridge metadata only. Do not place it in the model's prompt.
+        result['revision'] = incident['revision']
     if not reports:
         return _blocked(result, 'No reports supplied')
     if len(reports) > MAX_REPORTS:
@@ -140,5 +143,9 @@ def analyze_incident(incident, mode='openai', *, on_rejection=None, reviewed_fac
         # Opt-in only. Keep rejected text out of normal backend responses.
         if on_rejection is not None and exc.diagnostic is not None:
             on_rejection(exc.diagnostic)
+        if isinstance(exc, EvidenceMismatch):
+            # Whitelist only local field IDs and indexes. Rejected text must
+            # never be logged or forwarded into a callback.
+            result['evidence_issue'] = {k: exc.diagnostic[k] for k in ('field', 'passage')}
         return _blocked(result, str(exc))
     return _blocked(result, 'Tool call limit reached')

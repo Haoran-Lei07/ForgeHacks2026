@@ -108,13 +108,13 @@ GROUPS = {
     "online": ("Online behavior and tracking", """
         online_general tracking_cookies browsing_history search_history
         visited_urls clickstream app_usage advertising_profiles analytics_events
-        purchase_intent
+        purchase_intent website_activity
     """),
     "commerce": ("Customer and purchase records", """
         commerce_general customer_ids order_history order_numbers shopping_carts
         purchase_details invoices receipts shipping_addresses shipment_tracking
         loyalty_numbers rewards_balances subscriptions returns support_tickets
-        account_status
+        account_status warranty_claims
     """),
     "legal": ("Legal and public service records", """
         legal_general case_numbers court_records criminal_history
@@ -149,6 +149,10 @@ GROUPS = {
     """),
     "unmapped": ("Other explicitly named data", "other"),
 }
+
+# Distinct meanings without a V5 severity assignment. Keep the evidence,
+# but do not substitute a related field's score or publish a partial report.
+REVIEW_ONLY = frozenset({"website_activity", "warranty_claims"})
 
 TYPES = {key: tuple(tokens.split()) for key, (_, tokens) in GROUPS.items()}
 OWNER = {field: key for key, fields in TYPES.items() for field in fields}

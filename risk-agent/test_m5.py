@@ -9,7 +9,7 @@ from unittest.mock import patch
 from ai.agent import analyze_incident
 from ai.model import tool_call
 from ai.risk import FIELDS, MATCHES, POLICY, snapshot
-from ai.catalog import TYPES
+from ai.catalog import TYPES, REVIEW_ONLY
 from ai.relations import resolve
 from cases import scenarios, evaluate
 from cases_m5 import extra, evaluate_risk, LINKED, SEPARATE, EXPOSURE, REVOKED
@@ -82,7 +82,8 @@ class M5(unittest.TestCase):
 
     def test_matrix(self):
         self.assertEqual(len(FIELDS),297)
-        self.assertEqual(set(FIELDS),{k for f in TYPES.values() for k in f[1:]})
+        self.assertTrue(REVIEW_ONLY.isdisjoint(FIELDS))
+        self.assertEqual(set(FIELDS) | REVIEW_ONLY,{k for f in TYPES.values() for k in f[1:]})
         self.assertEqual(len(MATCHES),60)
         for k,spec in FIELDS.items():
             self.assertIn(k,TYPES[spec['group']])

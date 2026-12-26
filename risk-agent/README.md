@@ -1,3 +1,7 @@
+# SiteWatch V6 · Risk Agent
+
+See [V6.md](V6.md) for the offline checks, [fictional fixtures](fixtures/v6), hold diagnostics and the 20-case retest checklist. The v1 job, callback and severity policy are unchanged.
+
 # SiteWatch V5 · Public notice verification
 
 See [V5.md](V5.md) for installation, additional model usage, tests and rollback.

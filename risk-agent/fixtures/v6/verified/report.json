@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "job_id": "00000000-0000-4000-8000-000000000011",
+  "revision": 1,
+  "personal_exposure": "unknown",
+  "status": "verified",
+  "severity": "medium",
+  "confidence": "limited",
+  "claims": [
+    {
+      "text": "The incident involved exposure of email addresses.",
+      "evidence_ids": [
+        "00000000-0000-4000-8000-000000000014"
+      ]
+    }
+  ],
+  "actions": [
+    "Open the official app or website independently to verify unexpected messages. Avoid links in those messages."
+  ],
+  "notification_title": "Demo · Service security notice"
+}

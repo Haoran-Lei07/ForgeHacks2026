@@ -193,14 +193,9 @@ class NoticeTests(unittest.TestCase):
         self.job["incident"]["data_classes"] = ["Usernames", "Email addresses"]
         row = {
             "p1_usernames": "exposed",
-            "additional_claims": [
-                {
-                    "term": "email",
-                    "field": "email_addresses",
-                    "passage": 1,
-                    "verdict": "exposed",
-                }
-            ],
+            "p1_email_addresses": "exposed",
+            "links": [],
+            "additional_claims": [],
         }
         finish = tool_call(1, "finish", {"report_1": row})
         both = tool_call(

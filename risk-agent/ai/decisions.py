@@ -2,8 +2,8 @@
 from dataclasses import dataclass
 import re
 
-from .citations import candidates
-from .findings import InvalidSubmission
+from .citations import candidates, short_email
+from .findings import EvidenceMismatch, InvalidSubmission
 from .grounding import context_only
 from .relations import explicit
 from .timeline import mitigation_only
@@ -42,6 +42,9 @@ def direct_statement(quote, matches):
     if not declaration or not matches:
         return ''
     names = [term.casefold() for values in matches.values() for term in values]
+    if any(short_email(term) for term in names):
+        # The bare term may describe a message, not an address.
+        return ''
     if declaration['items'].casefold() in names and len(names) == 1:
         # A single catalog phrase can itself contain "and".
         return 'ruled_out' if declaration['negative'] else 'exposed'
@@ -135,8 +138,7 @@ def _password_claims(records):
             output.append(overlap)
         elif not exposed:
             output.append(dict(denied[0], verdict='unclear'))
-    if not output and records:
-        output.append(records[0])
+    output.extend(r for r in records if r['verdict'] == 'unclear')
     return output
 
 
@@ -159,7 +161,7 @@ def _decode_report(report, answers):
         if value not in DECISIONS:
             raise InvalidSubmission(f'Invalid decision for {name}')
         if target.check and value != target.check:
-            raise InvalidSubmission(
+            raise EvidenceMismatch(
                 f'Decision contradicts explicit wording in report {report.source_id}, '
                 f'passage {target.passage}, {target.field}',
                 dict(report=report.source_id, passage=target.passage,
@@ -192,9 +194,11 @@ def _decode_report(report, answers):
             bound = [(name, t) for name, t in report.targets.items()
                      if t.passage == extra['passage'] and
                      t.term.casefold() == phrase.strip().casefold()]
-            if bound and not any(t.field == extra['field'] and answers[name] == extra['verdict']
+            if bound and not any(t.field == extra['field'] and answers[name] != 'no_claim'
                                  for name,t in bound):
-                raise InvalidSubmission('Additional claim would relabel a marked term')
+                raise EvidenceMismatch('Additional claim would relabel a marked term',
+                                       dict(report=report.source_id, passage=extra['passage'],
+                                            field=extra['field']))
         # The standard validator checks the evidence against this exact source
         # and passage. Extra claims cannot provide a password field or form.
         findings.append(dict(extra, form='none'))

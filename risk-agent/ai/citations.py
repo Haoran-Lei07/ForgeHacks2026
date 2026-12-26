@@ -7,13 +7,36 @@ from .grounding import _NAMES, context_only
 
 # Reviewed equivalent names. They are used in addition to the full catalog.
 # Especially useful when the field ID is not the phrase a reporter uses.
-_ALIASES = {
+ALIASES = {
     'customer_ids': ('customer identifier','customer identifiers','customer number',
                      'customer numbers','customer identification numbers'),
     'religion': ('religious belief', 'religious beliefs', 'religious affiliation',
-                 'religious affiliations'),
+                 'religious affiliations', 'religions'),
     'dates_of_birth': ('date of birth', 'birth date', 'birth dates', 'birthdate', 'birthdates'),
-    'postal_addresses': ('mailing address', 'mailing addresses'),
+    'email_addresses': ('email', 'emails', 'e-mail', 'e-mails', 'e-mail address',
+                        'e-mail addresses'),
+    'email_contents': ('email message', 'email messages', 'e-mail messages', 'e-mail contents'),
+    'usernames': ('user names', 'user name'),
+    'approximate_locations': ('cities of residence', 'city of residence', 'geographic locations'),
+    'postal_addresses': ('mailing address', 'mailing addresses', 'physical address',
+                         'physical addresses', 'street address', 'street addresses'),
+    'gender': ('genders',),
+    'employer_names': ('employer', 'employers'),
+    'purchase_details': ('purchases', 'order information'),
+    'age': ('ages',),
+    'nationality': ('nationalities',),
+    'place_of_birth': ('places of birth',),
+    'marital_status': ('marital statuses',),
+    'sexual_orientation': ('sexual orientations',),
+    'previous_passwords': ('historical passwords',),
+    'browsing_history': ('browsing histories',),
+    'payment_history': ('payment histories',),
+    'user_agents': ('browser user agent details',),
+    'license_plates': ('licence plates', 'vehicle registration plates'),
+    'imei': ('imei numbers',),
+    'cryptocurrency_addresses': ('cryptocurrency wallet addresses',),
+    'sms_contents': ('sms messages',),
+    'shipment_tracking': ('shipment tracking numbers',),
     'phone_numbers': ('telephone number', 'telephone numbers'),
     'passports': ('passport numbers', 'passport number'),
     'drivers_licenses': ("driver's licenses", "driver's license"),
@@ -39,9 +62,13 @@ def _key(text):
     return ' '.join(re.split(r"[\s_\-‐‑]+", text.strip().casefold().replace('’', "'")))
 
 
+def short_email(term):
+    return _key(term) in {'email', 'emails', 'e mail', 'e mails'}
+
+
 def _lookup():
     names = {' '.join(words): field for words, field in _NAMES.items()}
-    for field, aliases in _ALIASES.items():
+    for field, aliases in ALIASES.items():
         for name in aliases:
             names[_key(name)] = field
     return names

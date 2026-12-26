@@ -1,0 +1,70 @@
+{
+  "decisions": {
+    "p1_email_addresses": "exposed",
+    "additional_claims": []
+  },
+  "reason": "supported",
+  "diagnostics": {},
+  "evidence": {
+    "email_addresses": [
+      {
+        "source_id": "00000000-0000-4000-8000-000000000014",
+        "passage": 1,
+        "start": 0,
+        "end": 60,
+        "quote": "Some Notes Example support requests exposed email addresses.",
+        "term": "email addresses",
+        "verdict": "exposed",
+        "form": "none"
+      }
+    ]
+  },
+  "local_guidance": {
+    "version": "M6-1.0",
+    "incident_status": "draft",
+    "scope": "Follow the breach advice if your records were involved. Check unfamiliar activity even if you are unsure.",
+    "questions": [
+      {
+        "id": "suspicious_activity",
+        "text": "Have you noticed any recent account activity you do not recognize?",
+        "choices": [
+          "yes",
+          "no",
+          "unknown"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "verify_messages",
+        "priority": "monitor",
+        "action": "Open the official app or website independently to verify unexpected messages. Avoid links in those messages.",
+        "reason": "The report includes contact information.",
+        "trigger": "incident",
+        "basis_indices": [
+          0
+        ],
+        "title": "Verify unexpected messages independently",
+        "steps": [
+          "Pause before clicking a link, opening an attachment or replying.",
+          "Open the official app yourself or call a number you already trust.",
+          "Check whether the request is genuine. Never share a sign-in code with a caller."
+        ],
+        "done_when": "You verified the request independently or reported and ignored it.",
+        "remaining_risk": "A convincing message can include real details about you. Repeat this check for future requests.",
+        "evidence": [
+          {
+            "field": "email_addresses",
+            "label": "Email addresses",
+            "source_id": "00000000-0000-4000-8000-000000000014",
+            "passage": 1
+          }
+        ]
+      }
+    ],
+    "review_required": false,
+    "summary": "The report describes a breach. It does not tell us whether your own records were affected.",
+    "first_action_id": "verify_messages",
+    "privacy_note": "You can skip any question. Never enter passwords, account numbers or verification codes here."
+  }
+}
