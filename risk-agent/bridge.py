@@ -10,6 +10,7 @@ from ai.protocol import VERDICTS
 from ai.agent import analyze_incident
 from ai.context import excludes_mobile, password_form, public_statement, scope_excluded
 from ai.publication import evaluate
+from ai import claim_policy
 from ai.personalization import recommend
 
 ROOT = Path(__file__).parent / 'v1'
@@ -184,12 +185,17 @@ def project(job, result, *, reviewer=None, diagnostics=None, allow_partial=False
     return proposal, 'partial' if proposal["status"] == "partial" else 'supported'
 
 
-def assess(job, *, diagnostics=None, allow_partial=True):
-    if diagnostics is None and allow_partial:
+def assess(job, *, diagnostics=None, allow_partial=True, policy="v10"):
+    if policy not in ("v9", "v10"):
+        raise ValueError("Unknown policy")
+    if diagnostics is None:
         diagnostics = {}
     inc = inputs(job)
     rich = job["schema_version"] == "2.0"
+    v10 = rich and policy == "v10"
     stops = []
+    if v10 and not claim_policy.origin_ok(job):
+        stops.append("unverified_origin")
     if rich and len(job["evidence"]) > 1:
         origins = {e["origin_id"].casefold() for e in job["evidence"]}
         texts = {" ".join(e["excerpt"].casefold().split()) for e in job["evidence"]}
@@ -200,13 +206,23 @@ def assess(job, *, diagnostics=None, allow_partial=True):
     if any(e.get('original_length', 1501 if len(e['excerpt']) >= 1500 else len(e['excerpt'])) != len(e['excerpt'])
            for e in job['evidence']):
         stops.append("possible_truncation")
-    if scope_excluded(job):
+    exclusion = claim_policy.explicit_exclusion if v10 else scope_excluded
+    if exclusion(job):
         stops.append("scope_excluded")
     if stops:
         if rich and diagnostics is not None:
             diagnostics.update(blockers=[{"reason": s, "detail": "preflight"} for s in stops],
                                extraction="skipped", context_check="skipped")
         return hold(job, stops[0]), stops[0]
+    if v10:
+        accepted, reason = claim_policy.evaluate(job, diagnostics, allow_partial)
+        if accepted is None:
+            return hold(job, reason), reason
+        payload, level = accepted
+        proposal = dict(hold(job), severity=LEVEL[level], **payload)
+        if not REPORT2.is_valid(proposal):
+            return hold(job, "wire_review"), "wire_review"
+        return proposal, reason
     hints = () if job['demo'] else catalog_fields(job['incident']['data_classes']) - {None}
     result = analyze_incident(inc, mode='openai', service_name=job['service']['name'],
                               catalog_fields=hints, inventory=job['schema_version'] == '2.0')

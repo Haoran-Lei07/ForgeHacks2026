@@ -14,13 +14,17 @@ from .monitoring import confirm_matches, queue_candidates
 
 
 def engine():
+    policy = os.getenv("RISK_POLICY", "v10")
+    if policy not in ("v9", "v10"):
+        raise ValueError("Choose RISK_POLICY v9 or v10")
+    version = "claims-v10" if policy == "v10" else "partial-v1"
     if MODE in ("production","public"):
-        return "live/gpt-5.4-mini/partial-v1"
+        return f"live/gpt-5.4-mini/{version}"
     mode = os.getenv("FORGE_ENGINE", "mock" if MODE == "test" else "demo")
     if mode == "mock":
         return "mock/v2"
     if mode == "demo":
-        return "demo/gpt-5.4-mini/partial-v1"
+        return f"demo/gpt-5.4-mini/{version}"
     raise ValueError("Select mock or demo explicitly")
 
 
@@ -344,6 +348,7 @@ def dispatch(limit=50):
                     headers={
                         "Content-Type": "application/json",
                         "Idempotency-Key": str(row["id"]),
+                        "X-Risk-Engine": row["engine"],
                         "Authorization": "Bearer " + token,
                     },
                 )

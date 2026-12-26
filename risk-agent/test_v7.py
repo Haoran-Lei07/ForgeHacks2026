@@ -20,7 +20,7 @@ def rich(text):
 class V7(unittest.TestCase):
     def test_scope_exclusion_before_inference(self):
         job = rich("The main platform was not affected. Employee email addresses were exposed.")
-        with patch.object(bridge,"analyze_incident") as model:
+        with patch("ai.model.choose_action") as model:
             report, reason = bridge.assess(job)
             bridge.REPORT2.validate(report)
             self.assertEqual(reason,"scope_excluded")
@@ -29,7 +29,7 @@ class V7(unittest.TestCase):
 
     def test_known_length(self):
         job = rich("x"*1500)
-        with patch.object(bridge,"analyze_incident", side_effect=RuntimeError("reached")):
+        with patch("ai.model.choose_action", side_effect=RuntimeError("reached")):
             with self.assertRaisesRegex(RuntimeError,"reached"):
                 bridge.assess(job)
             job["evidence"][0]["original_length"] = 1501

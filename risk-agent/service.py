@@ -20,8 +20,10 @@ from ai.model import ProviderError, count_requests, verified_models
 
 PUBLIC = os.getenv("RISK_MODE") == "public"
 LIVE = os.getenv("RISK_MODE", "demo") in ("live","public")
-# This policy can publish limited findings. Never reuse strict-only receipts.
-ENGINE_VERSION = "partial-v1"
+POLICY = os.getenv("RISK_POLICY", "v10")
+if POLICY not in ("v9", "v10"):
+    raise ValueError("Choose RISK_POLICY v9 or v10")
+ENGINE_VERSION = "claims-v10" if POLICY == "v10" else "partial-v1"
 MODE = "public" if PUBLIC else ("live" if LIVE else "demo")
 DB = Path(__file__).with_name(f"agent-{MODE}-{ENGINE_VERSION}.sqlite")
 AUTH = 'Bearer ' + os.getenv('C_TOKEN','' if LIVE else 'demo-c')
@@ -84,7 +86,7 @@ def process():
         else:
             with count_requests() as calls, verified_models() as models:
                 try:
-                    report, reason = assess(job, diagnostics=diagnostics)
+                    report, reason = assess(job, diagnostics=diagnostics, policy=POLICY)
                 finally:
                     if job.get("schema_version") == "2.0":
                         diagnostics.update(policy=ENGINE_VERSION, engine=ENGINE_VERSION, model_calls=sum(calls.values()),
@@ -155,19 +157,26 @@ async def lifespan(app):
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
+def engine():
+    return ("live" if LIVE else "demo") + f"/gpt-5.4-mini/{ENGINE_VERSION}"
+
+
 @app.get('/internal/v1/health')
 def health(authorization:str=Header('')):
     if not secrets.compare_digest(authorization.encode(),AUTH.encode()):
         raise HTTPException(401)
     if not app.state.worker.is_alive():
         raise HTTPException(503)
-    return {"engine":("live" if LIVE else "demo")+f"/gpt-5.4-mini/{ENGINE_VERSION}"}
+    return {"engine": engine()}
 
 
 @app.post('/internal/v1/analysis-jobs')
 async def receive(request: Request, authorization: str = Header(''), idempotency_key: str = Header('')):
     if not secrets.compare_digest(authorization.encode(), AUTH.encode()):
         raise HTTPException(401)
+    expected_engine = request.headers.get("X-Risk-Engine")
+    if expected_engine is not None and expected_engine != engine():
+        raise HTTPException(409)
     body = await request.body()
     if len(body)>65536:
         raise HTTPException(413)

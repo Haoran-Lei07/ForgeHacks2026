@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 MODEL = "gpt-5.4-mini"
+REVIEW_TOOLS = ("inventory_risks", "verify_risks", "resolve_risks")
 ENDPOINT = "https://api.openai.com/v1/chat/completions"
 
 
@@ -32,9 +33,10 @@ def responses_body(history, tools, finishing):
             inputs.append(dict(type="function_call_output", call_id=msg["tool_call_id"], output=msg["content"]))
         else:
             raise ValueError("Unexpected tool history")
+    detailed = tools[0]["function"]["name"] in REVIEW_TOOLS
     return dict(model=MODEL, input=inputs, tools=[dict(type="function", **t["function"]) for t in tools],
                 store=False, reasoning={"effort":"none"}, tool_choice="required",
-                parallel_tool_calls=False, max_output_tokens=2048 if finishing else 350)
+                parallel_tool_calls=False, max_output_tokens=12288 if detailed else (2048 if finishing else 350))
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -101,9 +103,10 @@ def choose_action(mode, history, tools, step):
         if not key:
             raise ValueError("Missing OPENAI_API_KEY")
         headers["Authorization"] = "Bearer " + key
-        finishing = tools[0]["function"]["name"] in ("finish", "review_claims")
+        detailed = tools[0]["function"]["name"] in REVIEW_TOOLS
+        finishing = detailed or tools[0]["function"]["name"] in ("finish", "review_claims")
         body.update(model=MODEL, tool_choice="required", parallel_tool_calls=False,
-                    store=False, max_completion_tokens=8192 if finishing else 256)
+                    store=False, max_completion_tokens=12288 if detailed else (8192 if finishing else 256))
     elif mode == "ollama":
         url = "http://127.0.0.1:11434/v1/chat/completions"
         body.update(model="qwen3:4b", temperature=0)
@@ -117,7 +120,7 @@ def choose_action(mode, history, tools, step):
     counts = _attempts.get()
     if mode == "openai" and counts is not None:
         stage = tools[0]["function"]["name"]
-        if stage not in ("read_report", "finish", "review_claims", "classify_term"):
+        if stage not in ("read_report", "finish", "review_claims", "classify_term", *REVIEW_TOOLS):
             stage = "other"
         counts[stage] = counts.get(stage, 0) + 1
     try:

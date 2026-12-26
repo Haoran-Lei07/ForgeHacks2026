@@ -1,3 +1,7 @@
+# SiteWatch V10 · AI verification of individual risks
+
+See [V10 policy, offline replay, scoring and rollout](V10.md). The V10 worker uses a new receipt cache. Review billing and rollout notes before switching a live installation.
+
 # SiteWatch V8 · Risk Agent
 
 See [V8 verification and offline checks](V8.md) and [the backend and frontend integration plan](V8-Integration-Plan.md). The archived 20-case delivery target requires independent evaluation. Mixed verdicts remain held.

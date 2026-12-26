@@ -79,6 +79,7 @@ def main():
             "PROGRAMFILES",
         }
     }
+    common["RISK_POLICY"] = os.getenv("RISK_POLICY", "v10")
     token = secrets.token_urlsafe(36)
     common.update(C_TOKEN=token, PYTHONUTF8="1", PYTHONUNBUFFERED="1")
     be = dict(

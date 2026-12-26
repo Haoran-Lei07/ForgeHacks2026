@@ -1,0 +1,86 @@
+{
+  "job": {
+    "schema_version": "2.0",
+    "job_id": "00000000-0000-4000-8000-00000000a003",
+    "scope": "service_only",
+    "personal_exposure": "unknown",
+    "demo": false,
+    "incident": {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "revision": 3,
+      "kind": "breach",
+      "title": "Example",
+      "occurred_on": "2026-12-18",
+      "published_at": "2026-12-22T14:00:00Z",
+      "data_classes": [
+        "Passwords"
+      ]
+    },
+    "service": {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Example",
+      "domain": "example.test"
+    },
+    "match": {
+      "decision": "confirmed",
+      "method": "exact_domain",
+      "reason_code": "affected_domain_listed",
+      "evidence_ids": [
+        "00000000-0000-4000-8000-000000000014"
+      ]
+    },
+    "evidence": [
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "source": "hibp",
+        "url": "https://haveibeenpwned.com/Breach/Example",
+        "excerpt": "The date remains unclear. Salted password hashes for paying subscribers leaked in 2012. The incident was disclosed in 2016.",
+        "retrieved_at": "2026-12-23T13:00:00Z",
+        "origin_id": "hibp/Example",
+        "original_length": 123
+      }
+    ]
+  },
+  "responses": {
+    "inventory_risks": {
+      "candidates": [
+        {
+          "field": "passwords",
+          "population": "paying_subscribers",
+          "form": "salted_hash",
+          "catalog": [
+            1
+          ],
+          "mention": "Salted password hashes"
+        }
+      ]
+    },
+    "verify_risks": {
+      "context": {
+        "decision": "reviewable",
+        "evidence": []
+      },
+      "votes": [
+        {
+          "id": 1,
+          "verdict": "supported",
+          "references": [
+            {
+              "source": 1,
+              "passage": 2,
+              "term": "Salted password hashes"
+            }
+          ],
+          "reason": "explicit",
+          "priority": "now",
+          "actions": [
+            "secure_password",
+            "enable_mfa"
+          ]
+        }
+      ],
+      "missed": [],
+      "links": []
+    }
+  }
+}

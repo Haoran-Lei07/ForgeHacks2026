@@ -1,0 +1,103 @@
+{
+  "job": {
+    "schema_version": "2.0",
+    "job_id": "00000000-0000-4000-8000-00000000a001",
+    "scope": "service_only",
+    "personal_exposure": "unknown",
+    "demo": false,
+    "incident": {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "revision": 3,
+      "kind": "breach",
+      "title": "Example",
+      "occurred_on": "2026-12-18",
+      "published_at": "2026-12-22T14:00:00Z",
+      "data_classes": [
+        "Email addresses",
+        "Passwords"
+      ]
+    },
+    "service": {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Example",
+      "domain": "example.test"
+    },
+    "match": {
+      "decision": "confirmed",
+      "method": "exact_domain",
+      "reason_code": "affected_domain_listed",
+      "evidence_ids": [
+        "00000000-0000-4000-8000-000000000014"
+      ]
+    },
+    "evidence": [
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "source": "hibp",
+        "url": "https://haveibeenpwned.com/Breach/Example",
+        "excerpt": "The breach exposed email addresses. Passwords may also have been compromised.",
+        "retrieved_at": "2026-12-23T13:00:00Z",
+        "origin_id": "hibp/Example",
+        "original_length": 77
+      }
+    ]
+  },
+  "responses": {
+    "inventory_risks": {
+      "candidates": [
+        {
+          "field": "email_addresses",
+          "population": "service",
+          "form": "none",
+          "catalog": [
+            1
+          ],
+          "mention": "email addresses"
+        },
+        {
+          "field": "passwords",
+          "population": "service",
+          "form": "unspecified",
+          "catalog": [
+            2
+          ],
+          "mention": "Passwords"
+        }
+      ]
+    },
+    "verify_risks": {
+      "context": {
+        "decision": "reviewable",
+        "evidence": []
+      },
+      "votes": [
+        {
+          "id": 1,
+          "verdict": "supported",
+          "references": [
+            {
+              "source": 1,
+              "passage": 1,
+              "term": "email addresses"
+            }
+          ],
+          "reason": "explicit",
+          "priority": "monitor",
+          "actions": [
+            "verify_messages"
+          ]
+        },
+        {
+          "id": 2,
+          "verdict": "uncertain",
+          "references": [],
+          "reason": "ambiguous",
+          "priority": "none",
+          "actions": []
+        }
+      ],
+      "missed": [],
+      "links": []
+    }
+  }
+}

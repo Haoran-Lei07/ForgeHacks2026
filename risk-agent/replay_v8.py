@@ -32,7 +32,7 @@ def replay(job, decisions, votes=None, clarification=None, *, allow_partial=Fals
 
     with patch("ai.model.choose_action", side_effect=provider), \
             patch("ai.model.urlopen", side_effect=AssertionError("offline only")):
-        report, reason = bridge.assess(job, diagnostics=details, allow_partial=allow_partial)
+        report, reason = bridge.assess(job, diagnostics=details, allow_partial=allow_partial, policy="v9")
     bridge.REPORT2.validate(report)
     return dict(mode="offline", calls=calls, reason=reason, diagnostics=details, report=report)
 
