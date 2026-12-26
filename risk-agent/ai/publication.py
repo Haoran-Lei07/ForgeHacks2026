@@ -97,7 +97,7 @@ def denial_preview(job, sources, records, fields, view):
                           for i, (k, facts) in enumerate(fields.items()) for fact in facts]}
 
 
-def evaluate(job, result, sources, records, reviewer, diagnostics):
+def evaluate(job, result, sources, records, reviewer, diagnostics, *, allow_partial=False):
     """Evaluate all safe local checks before at most one contextual review."""
     assessment, native = result["assessment"], result["risk"]
     fields = {k: item.get("evidence", []) for k, item in records.items()
@@ -153,12 +153,22 @@ def evaluate(job, result, sources, records, reviewer, diagnostics):
             preview = denial_preview(job, sources, records, fields, view)
             if preview:
                 diagnostics["preview"] = preview
+    if allow_partial and (stops or audit.blockers):
+        from .limited import limited_review
+        subset = limited_review(job, sources, records, native, audit, stops, reviewer, diagnostics)
+        if subset:
+            return subset, None
     if stops:
         return None, stops[0]["reason"]
     if diagnostics is not None and not audit.blockers:
         diagnostics["context_check"] = "direct" if audit.simple else "required"
     reason = audit.decision(job, reviewer, diagnostics)
     if reason:
+        if allow_partial and reason == "context_review" and not audit.blockers:
+            from .limited import from_votes
+            subset = from_votes(job, records, native, fields, audit, diagnostics)
+            if subset:
+                return subset, None
         if diagnostics is not None and not audit.blockers:
             diagnostics["blockers"].append({"reason": reason, "detail": diagnostics.get("detail", "review")})
         return None, reason

@@ -50,6 +50,35 @@ def test_contract_and_clipping(job):
         {"original_length":n} for n in [1500,1501,1501]]
 
 
+def test_limited_report_is_detailed_only_and_requires_citations(job):
+    evidence = job["evidence"][0]
+    end = evidence["excerpt"].index(".") + 1
+    report = ReportV2(
+        schema_version="2.0", job_id=job["job_id"], revision=job["incident"]["revision"],
+        personal_exposure="unknown", status="partial", confidence="limited", severity="medium",
+        review_reason=None, notification_title="Partially verified service notice",
+        scope_notes=["Only the confirmed findings are shown."],
+        claims=[dict(text="Email addresses were exposed.", evidence_ids=[evidence["id"]])],
+        actions=["Verify messages."],
+        plan=[dict(id="verify_messages", priority="monitor", title="Verify messages",
+                   reason="Email addresses were exposed.", steps=["Check the sender independently."],
+                   done_when="Sender verified.", remaining_risk="Further phishing messages.")],
+        citations=[dict(offset_unit="unicode_code_point", claim_index=0, field="email_addresses",
+                        source_id=evidence["id"], passage=1, start=0, end=end, form="none", verdict="exposed")],
+    )
+    with pytest.raises(ValueError):
+        ReportV2.model_validate({**report.model_dump(), "scope_notes": []})
+    jobs.claim()
+    broken = report.model_copy(deep=True)
+    broken.citations[0].end += 1
+    assert jobs.receive(broken) == 422
+    assert jobs.receive(report) == jobs.receive(report) == 200
+    assert client.get("/v1/alerts", headers=auth).json()["items"] == []
+    items = client.get("/v1/alerts?detailed=true", headers=auth).json()["items"]
+    assert len(items) == 1 and items[0]["report"]["status"] == "partial"
+    assert client.get("/v1/watchlist", headers=auth).json()["monitoring"]["decisions"][0]["state"] == "partial"
+
+
 def test_missing_evidence_stays_local(job):
     sql("DELETE FROM analysis_jobs")
     sql("UPDATE matches SET evidence_ids=array_append(evidence_ids,gen_random_uuid()) WHERE decision='confirmed'")

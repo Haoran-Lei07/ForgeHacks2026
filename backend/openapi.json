@@ -1896,6 +1896,7 @@
             "type": "string",
             "enum": [
               "verified",
+              "partial",
               "unclear",
               "rejected"
             ],

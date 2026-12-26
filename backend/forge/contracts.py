@@ -168,6 +168,7 @@ ReviewCode = Literal[
 
 class ReportV2(Report):
     schema_version: Literal["2.0"]
+    status: Literal["verified", "partial", "unclear", "rejected"]
     review_reason: ReviewCode | None
     citations: list[Citation] = Field(max_length=48)
     plan: list[StepPlan] = Field(max_length=10)
@@ -175,7 +176,12 @@ class ReportV2(Report):
 
     @model_validator(mode="after")
     def consistent(self):
-        if self.status != "verified":
+        if self.status == "partial" and (
+            not self.claims or not self.plan or not self.scope_notes or self.confidence != "limited"
+            or self.notification_title != "Partially verified service notice"
+        ):
+            raise ValueError("invalid_partial")
+        if self.status not in ("verified", "partial"):
             if (not self.review_reason or self.claims or self.actions or self.citations
                     or self.plan or self.scope_notes or self.severity != "unknown"
                     or self.confidence != "limited"):

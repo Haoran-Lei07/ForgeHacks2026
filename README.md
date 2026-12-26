@@ -2,7 +2,15 @@
 
 SiteWatch connects a Chrome extension, the monitoring backend and the risk assessment service. Local rules suggest services. Only confirmed domains go to the backend. A service notice never establishes personal exposure.
 
-See [V7 release and verification](V7.md) for the public workflow, contract changes, measured results and limitations.
+## Partial verification
+
+The backend and worker share the engine suffix `partial-v1`. Deploy them together. Use an isolated database for testing. Changing the engine can requeue existing subscriptions and incur model costs.
+
+The detailed v2 inbox can contain `partial` reports. These cover individually supported findings in a single HIBP notice. Missing catalog fields, unrelated denials and a disputed citation need not suppress independent findings. The reviewer must accept the event context and every citation for each retained field. Product exclusions, corrections, conflicting sources and ambiguous attribution can still hold the entire notice. The rating and actions are recalculated for published fields. Omitted fields establish neither exposure nor safety.
+
+Partial reports appear in the app only. The legacy inbox and email omit them. Count complete, partial and held cases separately. Historical V8 fixtures use the original strict replay mode by default. Run `python -m unittest test_limited` in the risk-agent folder to test the current policy offline.
+
+See [V7 release and verification](V7.md) for the earlier public workflow, contract changes, measured results and limitations.
 
 ## Windows quick start
 

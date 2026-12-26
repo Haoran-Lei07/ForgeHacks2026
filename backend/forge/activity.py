@@ -30,6 +30,7 @@ def snapshot(c, uid):
           CASE WHEN i.state='withdrawn' THEN 'withdrawn'
                WHEN j.state='obsolete' OR m.revision<>i.revision OR j.engine<>%s THEN 'superseded'
                WHEN m.review_error IS NOT NULL THEN 'failed'
+               WHEN j.state='completed' AND j.report_json->>'status'='partial' THEN 'partial'
                WHEN j.state='held' AND j.report_json->>'status'='rejected' THEN 'rejected'
                ELSE coalesce(j.state,m.decision) END state,
           coalesce(j.error_code,m.review_error) error,m.reviewer,a.status feedback,e.retrieved_at detected,m.matched_at matched,

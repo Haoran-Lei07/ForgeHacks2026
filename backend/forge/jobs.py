@@ -15,12 +15,12 @@ from .monitoring import confirm_matches, queue_candidates
 
 def engine():
     if MODE in ("production","public"):
-        return "live/gpt-5.4-mini/v7"
+        return "live/gpt-5.4-mini/partial-v1"
     mode = os.getenv("FORGE_ENGINE", "mock" if MODE == "test" else "demo")
     if mode == "mock":
         return "mock/v2"
     if mode == "demo":
-        return "demo/gpt-5.4-mini/v7"
+        return "demo/gpt-5.4-mini/partial-v1"
     raise ValueError("Select mock or demo explicitly")
 
 
@@ -106,7 +106,7 @@ def reconcile():
                 WHERE current_job.match_id=m.id AND current_job.state<>'obsolete')
             ORDER BY j.match_id,j.finished_at DESC NULLS LAST,j.id
         )
-        UPDATE analysis_jobs j SET state=CASE WHEN report_json->>'status'='verified'
+        UPDATE analysis_jobs j SET state=CASE WHEN report_json->>'status' IN ('verified','partial')
             THEN 'completed' ELSE 'held' END FROM reusable WHERE j.id=reusable.id""",
             (engine(),),
         )
@@ -248,13 +248,13 @@ def receive(report: Report):
             return refuse(422, "unknown_evidence")
         if report.schema_version != job["payload_json"]["schema_version"]:
             return refuse(422, "wrong_version")
-        if isinstance(report, ReportV2) and report.status == "verified" and not valid_citations(
+        if isinstance(report, ReportV2) and report.status in ("verified", "partial") and not valid_citations(
             report, job["payload_json"]["evidence"]
         ):
             return refuse(422, "invalid_citation")
         if job["report_json"]:
             return 200 if job["report_json"] == data else refuse(409, "conflict")
-        state = "completed" if report.status == "verified" else "held"
+        state = "completed" if report.status in ("verified", "partial") else "held"
         c.execute(
             "UPDATE analysis_jobs SET state=%s,report_json=%s,finished_at=now(),lease_until=NULL,error_code=NULL WHERE id=%s",
             (state, Jsonb(data), report.job_id),

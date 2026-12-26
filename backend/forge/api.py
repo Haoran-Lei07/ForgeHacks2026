@@ -350,9 +350,10 @@ def inbox(
         j.payload_json->'incident' incident,j.payload_json->'evidence' sources,j.payload_json->'service' service,
         j.payload_json->'demo' demo FROM alerts a JOIN watchlist w ON w.id=a.watch_id
         JOIN analysis_jobs j ON j.id=a.job_id WHERE w.user_id=%s AND j.state='completed' AND j.engine=%s
+        AND (%s OR j.report_json->>'status'<>'partial')
         AND (%s::uuid IS NULL OR (a.created_at,a.id)<(SELECT b.created_at,b.id FROM alerts b JOIN watchlist v ON v.id=b.watch_id WHERE b.id=%s AND v.user_id=%s))
         ORDER BY a.created_at DESC,a.id DESC LIMIT %s""",
-            (uid, engine(), cursor, cursor, uid, limit + 1),
+            (uid, engine(), detailed, cursor, cursor, uid, limit + 1),
         ).fetchall()
         for row in rows:
             row["sources"] = [

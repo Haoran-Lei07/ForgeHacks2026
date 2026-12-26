@@ -186,6 +186,7 @@
     "status": {
       "enum": [
         "verified",
+        "partial",
         "unclear",
         "rejected"
       ],

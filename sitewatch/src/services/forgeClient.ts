@@ -65,7 +65,7 @@ export type Alert = {
     citations?: {offset_unit:'unicode_code_point'; claim_index:number; field:string; verdict:'exposed'; source_id:string; passage:number; start:number; end:number; form:string}[]
     job_id: string;
     revision: number;
-    status: "verified" | "unclear" | "rejected";
+    status: "verified" | "partial" | "unclear" | "rejected";
     personal_exposure: "unknown";
     severity: "unknown" | "low" | "medium" | "high" | "critical";
     confidence: "limited" | "moderate" | "high";

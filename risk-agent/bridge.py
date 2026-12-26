@@ -92,7 +92,7 @@ def scope_notes(job):
     return notes
 
 
-def project(job, result, *, reviewer=None, diagnostics=None):
+def project(job, result, *, reviewer=None, diagnostics=None, allow_partial=False):
     """Return the backend report and a local-only reason code."""
     inc = inputs(job)
     sources = {r['id']:r['text'] for r in inc['reports']}
@@ -113,7 +113,8 @@ def project(job, result, *, reviewer=None, diagnostics=None):
             or sorted(result['activity'][:-1]) != sorted('read_report '+k for k in sources)):
         return pending('coverage')
     if job["schema_version"] == "2.0":
-        accepted, reason = evaluate(job, result, sources, records, reviewer, diagnostics)
+        accepted, reason = evaluate(job, result, sources, records, reviewer, diagnostics,
+                                    allow_partial=allow_partial)
         if reason:
             return pending(reason)
         fields, risk = accepted
@@ -171,16 +172,21 @@ def project(job, result, *, reviewer=None, diagnostics=None):
             notes.append("The cited text identifies additional fields beyond the catalog labels.")
         if web_only:
             notes.append("The service notice excludes the mobile app.")
+        if risk.get("limited"):
+            notes.insert(0, "Only the listed findings were verified. The rating and actions cover these findings only. Other data types remain unassessed.")
+            proposal.update(status="partial", notification_title="Partially verified service notice")
         proposal.update(review_reason=None, citations=refs, plan=plan, scope_notes=notes)
     lines = proposal['actions'] + [c['text'] for c in claims]
     if (not (REPORT2 if rich else REPORT).is_valid(proposal) or any(re.search(
             r'https?://|www\.|[<>]|your.{0,35}(breached|exposed|leaked|compromised|stolen)|'
             r'you (have been|were|are) (affected|hacked|breached)',line,re.I) for line in lines)):
         return pending('wire_review')
-    return proposal, 'supported'
+    return proposal, 'partial' if proposal["status"] == "partial" else 'supported'
 
 
-def assess(job, *, diagnostics=None):
+def assess(job, *, diagnostics=None, allow_partial=True):
+    if diagnostics is None and allow_partial:
+        diagnostics = {}
     inc = inputs(job)
     rich = job["schema_version"] == "2.0"
     stops = []
@@ -215,4 +221,4 @@ def assess(job, *, diagnostics=None):
     if result['activity'][-1:] != ['finish'] or result['risk']['status']=='unavailable':
         raise RuntimeError('Incomplete model tool sequence')
     reviewer = partial(second_read, diagnostics=diagnostics)
-    return project(job, result, reviewer=reviewer, diagnostics=diagnostics)
+    return project(job, result, reviewer=reviewer, diagnostics=diagnostics, allow_partial=allow_partial)

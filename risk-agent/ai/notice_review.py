@@ -155,7 +155,17 @@ or correction. Only if the disclosure itself is explicit and the sole unresolved
 question is a marked term's meaning, use clarify_term where offered."""
 
 
-def second_read(job, passages, checks, *, diagnostics=None):
+PARTIAL_REVIEW = """
+This is a limited service notice. Only the listed findings will be shown.
+Assess each proposed statement independently. Omission of unrelated fields is
+expected. Vote unclear for each unsupported statement. Use context hold if
+the event, product, attribution, correction, affected population or any other
+qualification makes publishing even the supported subset misleading. A denial
+of a distinct field does not invalidate an explicit positive finding. Never
+interpret an omitted field as exposed or unaffected."""
+
+
+def second_read(job, passages, checks, *, diagnostics=None, limited=False):
     """One stateless call. No contact information, watchlist or model rationale added."""
     def pending(detail):
         if diagnostics is not None:
@@ -188,7 +198,8 @@ def second_read(job, passages, checks, *, diagnostics=None):
         True,
     )
     history = [
-        {"role": "system", "content": INSTRUCTIONS + (SCOPED_REVIEW if rich else "")},
+        {"role": "system", "content": INSTRUCTIONS + (SCOPED_REVIEW if rich else "")
+         + (PARTIAL_REVIEW if limited else "")},
         {"role": "user", "content": json.dumps(data)},
     ]
     call = model.choose_action("openai", history, [tool], 0)
@@ -280,7 +291,7 @@ class NoticeAudit:
         return None
 
 
-def inspect_notice(job, sources, fields, *, denial_passages=()):
+def inspect_notice(job, sources, fields, *, denial_passages=(), limited=False):
     """Collect independent local blockers without requesting any model votes."""
     rich = job["schema_version"] == "2.0"
     passages = {(rid, p.number): p for rid, text in sources.items() for p in index_text(text)}
@@ -288,8 +299,8 @@ def inspect_notice(job, sources, fields, *, denial_passages=()):
     gaps = catalog_gaps(classes, fields)
     supplemental = (rich and not job["demo"] and classes and set(gaps) == {"extra"}
                     and set(gaps["extra"]) <= SUPPLEMENTAL)
-    audit = NoticeAudit(passages, gaps, not gaps and len(sources) == 1)
-    if not fields or (gaps and not supplemental):
+    audit = NoticeAudit(passages, gaps, not limited and not gaps and len(sources) == 1)
+    if not fields or (gaps and not supplemental and not limited):
         audit.block("catalog_review", "catalog_mismatch")
     if len(fields) > 12:
         audit.block("wire_review", "claim_count")
@@ -336,7 +347,7 @@ def inspect_notice(job, sources, fields, *, denial_passages=()):
             if CAUTION.search(re.sub(r"^In May, ", "", context, flags=re.I)):
                 audit.block("citation_review", "qualified_claim", passage=p.number)
         elif key in denial_passages:
-            # Only the isolated, exact denials validated by the offline preview.
+            # Only isolated denials of fields outside the published subset.
             continue
         elif not (ANNOUNCEMENT.fullmatch(p.quote) or context_only(p.quote)):
             audit.simple = False

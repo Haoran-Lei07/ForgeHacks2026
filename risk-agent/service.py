@@ -20,11 +20,8 @@ from ai.model import ProviderError, count_requests, verified_models
 
 PUBLIC = os.getenv("RISK_MODE") == "public"
 LIVE = os.getenv("RISK_MODE", "demo") in ("live","public")
-# The current backend pins the v7 engine identifier. Switch both ends
-# together. Keep the same receipt cache while using the compatibility ID.
-ENGINE_VERSION = os.getenv("RISK_ENGINE_VERSION", "v7")
-if ENGINE_VERSION not in ("v7", "v8"):
-    raise ValueError("RISK_ENGINE_VERSION must be v7 or v8")
+# This policy can publish limited findings. Never reuse strict-only receipts.
+ENGINE_VERSION = "partial-v1"
 MODE = "public" if PUBLIC else ("live" if LIVE else "demo")
 DB = Path(__file__).with_name(f"agent-{MODE}-{ENGINE_VERSION}.sqlite")
 AUTH = 'Bearer ' + os.getenv('C_TOKEN','' if LIVE else 'demo-c')
@@ -90,7 +87,7 @@ def process():
                     report, reason = assess(job, diagnostics=diagnostics)
                 finally:
                     if job.get("schema_version") == "2.0":
-                        diagnostics.update(policy="v8", engine=ENGINE_VERSION, model_calls=sum(calls.values()),
+                        diagnostics.update(policy=ENGINE_VERSION, engine=ENGINE_VERSION, model_calls=sum(calls.values()),
                                            requests=calls, snapshots=sorted(set(models)))
     except Exception as exc:
         reason = error_code(exc)

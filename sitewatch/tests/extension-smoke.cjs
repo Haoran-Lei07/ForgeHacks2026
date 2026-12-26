@@ -48,7 +48,7 @@ if(process.env.SITEWATCH_LIVE_TEST!=='1')throw Error('Requires an isolated demo 
  if(outcome!=='verified') throw Error('Report held for review');
  await card.getByText('Evidence 1 ·',{exact:false}).waitFor();
  await card.getByText('Recommended actions',{exact:true}).waitFor();
- await page.getByRole('link',{name:/^Overview/}).click()
+ await page.getByRole('link',{name:'Overview',exact:true}).click()
  await page.getByText(/Fictional catalog only/).waitFor()
  await page.getByLabel('Filter decisions').selectOption({label:'Under review'})
  const review=page.locator('details.decision').filter({hasText:'Example Holdings'})

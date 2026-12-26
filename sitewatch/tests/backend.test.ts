@@ -58,6 +58,20 @@ beforeEach(()=>{
  }))
 })
 describe('Forge backend integration',()=>{
+ it('shows only cited partial findings and drops stale or unqualified projections',async()=>{
+  await siteWatch.connectBackend('demo-a')
+  await siteWatch.addSite('notes.example')
+  const partial:Alert={...alert,incident:{...alert.incident,data_classes:['Passwords','Email addresses']},
+   report:{...alert.report,schema_version:'2.0',status:'partial',confidence:'limited',severity:'medium',
+    scope_notes:['Only email addresses were verified.'],
+    citations:[{claim_index:0,source_id:'evidence-a',field:'email_addresses',passage:1,form:'none',verdict:'exposed',start:0,end:23,offset_unit:'unicode_code_point'}],
+    plan:[{id:'verify_messages',title:'Verify',priority:'monitor',reason:'Contact information',steps:['Check messages.'],done_when:'Checked',remaining_risk:'Phishing'}]}}
+  inbox=[partial,{...partial,id:'stale',incident:{...partial.incident,revision:2}},
+   {...partial,id:'missing',report:{...partial.report,scope_notes:[]}},
+   {...partial,id:'uncited',report:{...partial.report,citations:[]}}]
+  await siteWatch.runCheck()
+  expect(await siteWatch.getIncidents()).toMatchObject([{dataExposed:['email addresses'],report:{status:'partial'}}])
+ })
  it('keeps fictional mode separate and uses authenticated v1 endpoints when connected',async()=>{
   store.set('sitewatch-v1',JSON.stringify(demoState()))
   await siteWatch.runCheck()

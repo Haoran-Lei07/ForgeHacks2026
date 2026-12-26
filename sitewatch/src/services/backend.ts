@@ -40,7 +40,9 @@ export function mapAlert(alert: Alert, domain: string): Incident {
     id: alert.id, site: domain, type: 'Data breach',
     severity: ({critical:'Critical',high:'High',medium:'Medium',low:'Low',unknown:'Unknown'} as const)[severity],
     happenedAt: alert.incident.occurred_on, disclosedAt: alert.incident.published_at,
-    dataExposed: alert.incident.data_classes, sourceLink: '',
+    dataExposed: alert.report.status==='partial'
+      ? [...new Set(alert.report.citations?.map(ref=>ref.field.replaceAll('_',' ')))]
+      : alert.incident.data_classes, sourceLink: '',
     resolved: alert.status !== 'unread', feedback: alert.status,
     description: alert.report.notification_title, title: alert.incident.title,
     report: alert.report, sources: alert.sources, backendDemo: alert.demo, engine: alert.engine,
@@ -89,7 +91,20 @@ export async function fetchSnapshot(state: WatchState): Promise<WatchState> {
   const watches = new Map(watchlist.items.map(w => [w.id, w]))
   const incidents = alerts.flatMap(a => {
     const watch = watches.get(a.watch_id)
-    return watch && a.report?.status==='verified' ? [mapAlert(a, watch.domain)] : []
+    if (!watch || !a.report || a.incident.revision!==a.report.revision) return []
+    const report=a.report
+    if (report.status==='partial') {
+      if (report.schema_version!=='2.0' || !report.scope_notes?.length || !report.claims?.length ||
+          !report.plan?.length || report.confidence!=='limited' ||
+          !report.claims.every((claim,i)=>report.citations?.some(ref=>{
+            const source=a.sources.find(s=>s.id===ref.source_id)
+            return ref.claim_index===i && claim.evidence_ids.includes(ref.source_id) &&
+              ref.offset_unit==='unicode_code_point' && ref.verdict==='exposed' && source &&
+              Number.isInteger(ref.start) && Number.isInteger(ref.end) &&
+              ref.start>=0 && ref.start<ref.end && ref.end<=Array.from(source.excerpt).length
+          }))) return []
+    } else if (report.status!=='verified') return []
+    return [mapAlert(a, watch.domain)]
   })
   const stamp = new Date().toISOString()
   const sites: Site[] = watchlist.items.map(w => {

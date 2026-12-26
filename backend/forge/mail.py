@@ -42,6 +42,7 @@ def deliver():
             JOIN auth.users u ON u.id=w.user_id
             WHERE u.email_confirmed_at IS NOT NULL AND u.email IS NOT NULL
             AND a.created_at>=s.enabled_at AND a.status='unread' AND j.state='completed'
+            AND j.report_json->>'status'='verified'
             AND a.delivery_state='in_app_only' AND j.payload_json->>'demo'='false'
             AND array_position(ARRAY['medium','high','critical'],j.report_json->>'severity') >=
                 array_position(ARRAY['medium','high','critical'],s.minimum)

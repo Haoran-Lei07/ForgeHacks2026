@@ -15,7 +15,7 @@ def validate(job, report):
         raise ValueError("Job ID or revision mismatch")
     if job.schema_version != report.schema_version:
         raise ValueError("Contract version mismatch")
-    if isinstance(report, ReportV2) and report.status == "verified" and not valid_citations(
+    if isinstance(report, ReportV2) and report.status in ("verified", "partial") and not valid_citations(
         report, job.model_dump(mode="json")["evidence"]
     ):
         raise ValueError("Invalid passage reference")

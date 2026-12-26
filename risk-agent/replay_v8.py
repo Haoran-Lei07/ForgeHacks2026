@@ -10,7 +10,7 @@ import bridge
 from ai.model import tool_call
 
 
-def replay(job, decisions, votes=None, clarification=None):
+def replay(job, decisions, votes=None, clarification=None, *, allow_partial=False):
     """Validate scripted responses against the tools actually offered by this build."""
     bridge.JOB2.validate(job)
     script = {"finish": decisions, "review_claims": votes, "classify_term": clarification}
@@ -32,7 +32,7 @@ def replay(job, decisions, votes=None, clarification=None):
 
     with patch("ai.model.choose_action", side_effect=provider), \
             patch("ai.model.urlopen", side_effect=AssertionError("offline only")):
-        report, reason = bridge.assess(job, diagnostics=details)
+        report, reason = bridge.assess(job, diagnostics=details, allow_partial=allow_partial)
     bridge.REPORT2.validate(report)
     return dict(mode="offline", calls=calls, reason=reason, diagnostics=details, report=report)
 

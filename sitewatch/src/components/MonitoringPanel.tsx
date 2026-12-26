@@ -28,13 +28,13 @@ const reviewReasons:Record<string,string>={
 const labels:Record<string,string>={
   confirmed:'Waiting for dispatch', queued:'Queued', processing:'Analyzing',
   review:'Under review', held:'Held for review', rejected:'Rejected',
-  failed:'Technical failure', completed:'Verified', unrelated:'Excluded',
+  failed:'Technical failure', completed:'Verified', partial:'Partially verified', unrelated:'Excluded',
   superseded:'Replaced · history only', withdrawn:'Withdrawn · history only',
 }
 const format=(value:string)=>value.replaceAll('_',' ')
 function DecisionBadge({state}:{state:string}){
   const tone=state==='completed'?'verified':state==='failed'?'error':
-    ['review','held','rejected'].includes(state)?'review':
+    ['review','held','rejected','partial'].includes(state)?'review':
     ['confirmed','queued','processing'].includes(state)?'pending':'neutral'
   const Icon=state==='completed'?CheckCircle2:tone==='error'||tone==='review'?AlertCircle:tone==='pending'?Clock3:null
   return <span className={'monitoring-badge '+tone}>{Icon&&<Icon size={14} aria-hidden="true"/>}{labels[state]??format(state)}</span>
