@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SiteWatch",
-  "version": "7.3.0",
+  "version": "11.0.0",
   "description": "Domain monitor: optional local visit collection; confirmed domains only are sent to the local demo backend.",
   "permissions": [
     "storage",

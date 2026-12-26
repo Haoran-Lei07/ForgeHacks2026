@@ -18,7 +18,7 @@ def engine():
     if policy not in ("v9", "v10"):
         raise ValueError("Choose RISK_POLICY v9 or v10")
     version = "claims-v10" if policy == "v10" else "partial-v1"
-    if MODE in ("production","public"):
+    if MODE in ("production", "public", "accounts"):
         return f"live/gpt-5.4-mini/{version}"
     mode = os.getenv("FORGE_ENGINE", "mock" if MODE == "test" else "demo")
     if mode == "mock":
@@ -136,7 +136,7 @@ def reconcile():
                 schema_version="2.0" if rich else "1.0",
                 job_id=uuid4(),
                 scope="service_only",
-                demo=LOCAL and MODE != "public",
+                demo=LOCAL and MODE not in ("public", "accounts"),
                 personal_exposure="unknown",
                 incident=dict(
                     id=r["incident_id"],
@@ -328,7 +328,7 @@ def dispatch(limit=50):
         count += 1
         payload = row["payload_json"]
         try:
-            if payload.get("demo") != (LOCAL and MODE != "public"):
+            if payload.get("demo") != (LOCAL and MODE not in ("public", "accounts")):
                 raise ValueError("Mixed deployment modes")
             if url is None:
                 from .mock_c import simulate

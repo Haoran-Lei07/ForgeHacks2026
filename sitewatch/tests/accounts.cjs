@@ -2,9 +2,13 @@
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const {resolve}=require('node:path')
-const dist=resolve(__dirname,'../dist-accounts')
+const dist=resolve(__dirname,process.env.SITEWATCH_TEST_DIST||'../dist-accounts')
 ;(async()=>{
- const browser=await chromium.launch({executablePath:process.env.SITEWATCH_CHROMIUM_PATH})
+ const extension=process.argv.includes('--extension')
+ const opts={executablePath:process.env.SITEWATCH_CHROMIUM_PATH}
+ const browser=extension?await chromium.launchPersistentContext('',{...opts,channel:'chromium',headless:true,
+   args:['--disable-background-networking','--disable-extensions-except='+dist,'--load-extension='+dist]
+ }):await chromium.launch(opts)
  const page=await browser.newPage()
  const errors=[], calls=[]
  page.setDefaultTimeout(6000)
@@ -13,6 +17,7 @@ const dist=resolve(__dirname,'../dist-accounts')
  try{
  await page.route('**/*',async route=>{
    const req=route.request(), url=new URL(req.url()), path=url.pathname
+   if(extension && url.protocol==='chrome-extension:')return route.continue()
    if(url.origin==='https://app.example.com')return route.fulfill({path:dist+path})
    if(url.origin==='https://auth.example.com'){
      assert.equal(req.headers().apikey,'sb_publishable_fakeForTesting')
@@ -39,7 +44,15 @@ const dist=resolve(__dirname,'../dist-accounts')
    await page.getByLabel('Email',{exact:true}).fill(id+'@example.com')
    await page.getByLabel('Password',{exact:true}).fill(pwd)
  }
- await page.goto('https://app.example.com/dashboard.html')
+ let app='https://app.example.com'
+ if(extension){
+   const worker=browser.serviceWorkers()[0]??await browser.waitForEvent('serviceworker',{timeout:10000})
+   app='chrome-extension://'+new URL(worker.url()).hostname
+   for(const other of browser.pages())if(other!==page)await other.close()
+ }
+ await page.goto(app+'/dashboard.html#access_token=discard&refresh_token=discard')
+ await btn('Sign in').waitFor()
+ assert.equal(new URL(page.url()).hash,'')
  await btn('Create an account').click()
  await fill('example-password')
  await btn('Create account').click()
@@ -58,13 +71,13 @@ const dist=resolve(__dirname,'../dist-accounts')
    await page.getByText(id+'.example',{exact:true}).waitFor()
    await page.reload()
    await page.getByText(id+'.example',{exact:true}).waitFor()
-   const cache=await page.evaluate(()=>localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('sitewatch-accounts:'))))
+   const cache=extension?await page.evaluate(async()=>JSON.stringify(await chrome.storage.local.get(null))):await page.evaluate(()=>localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('sitewatch-accounts:'))))
    assert(cache.includes(id+'.example')&&!cache.includes('test-token')&&!cache.includes('test-refresh'))
    if(id==='beta')assert(!cache.includes('alpha.example'))
    await page.getByRole('link',{name:'Settings',exact:true}).click()
    await btn('Sign out').click()
    await btn('Sign in').waitFor()
-   await page.waitForFunction(()=>!Object.values(localStorage).some(value=>
+   await page.waitForFunction(async()=>![...Object.values(localStorage),globalThis.chrome?.storage?JSON.stringify(await chrome.storage.local.get(null)):''].some(value=>
      ['test-token','test-refresh','alpha.example','beta.example'].some(marker=>value.includes(marker))))
 
  }

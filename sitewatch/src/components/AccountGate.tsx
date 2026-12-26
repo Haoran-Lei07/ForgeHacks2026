@@ -30,9 +30,11 @@ function Credentials(){
   }
   return <form onSubmit={submit} className="grid gap-4">
     <h1 className="text-xl font-semibold">{signup?'Create account':'Sign in'}</h1>
+    <p className="text-sm">Your watchlist and alerts follow your account. Sign in separately on the web and in the extension.</p>
     <label>Email<input required type="email" className="field w-full" name="email" autoComplete="email"/></label>
     <label>Password<input required type="password" className="field w-full" name="password"
-      key={String(signup)} autoComplete={signup?'new-password':'current-password'}/></label>
+      minLength={signup?8:undefined} key={String(signup)} autoComplete={signup?'new-password':'current-password'}/></label>
+    {signup&&<p className="text-sm">Use at least 8 characters. Check your inbox to confirm your email, then sign in here.</p>}
     {message&&<p role="status">{message}</p>}
     <button disabled={pending} className="btn primary">{pending?'Please wait…':signup?'Create account':'Sign in'}</button>
     <button disabled={pending} type="button" className="text-link" onClick={()=>{setSignup(!signup);setMessage('')}}>

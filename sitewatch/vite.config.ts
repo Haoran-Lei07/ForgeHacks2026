@@ -9,8 +9,9 @@ export default defineConfig(({mode})=>{
   const origins=[env.VITE_SITEWATCH_API_ORIGIN,env.VITE_SUPABASE_URL]
   if(accounts){
     for(const origin of origins){
+      if(origin===origins[0] && origin==='http://127.0.0.1:8011' && origin!==origins[1])continue
       if(!origin?.startsWith('https://') || new URL(origin).origin!==origin)
-        throw Error('Set both HTTPS origins in .env.accounts.local without paths or trailing slashes.')
+        throw Error('Set HTTPS origins (local API may use http://127.0.0.1:8011) in .env.accounts.local without paths or trailing slashes.')
     }
     if(!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(env.VITE_SUPABASE_PUBLISHABLE_KEY)||env.VITE_SUPABASE_PUBLISHABLE_KEY.endsWith('REPLACE_ME'))
       throw Error('Set the public Supabase publishable key in .env.accounts.local.')
@@ -18,8 +19,8 @@ export default defineConfig(({mode})=>{
   return {
   plugins: [react(),accounts&&{
     name:'sitewatch-account-manifest',
-    writeBundle(){
-      const file=resolve(__dirname,'dist-accounts/manifest.json')
+    writeBundle(options){
+      const file=resolve(options.dir!, 'manifest.json')
       const manifest=JSON.parse(readFileSync(file,'utf8'))
       manifest.name='SiteWatch Accounts'
       manifest.description='Monitor confirmed domains with your SiteWatch account.'

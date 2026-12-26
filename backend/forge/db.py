@@ -10,11 +10,11 @@ from psycopg.rows import dict_row
 
 ROOT = Path(__file__).resolve().parents[1]
 MODE = os.getenv("FORGE_MODE", "demo")
-if MODE not in ("demo", "test", "production", "public"):
+if MODE not in ("demo", "test", "production", "public", "accounts"):
     raise RuntimeError("Invalid FORGE_MODE")
 LOCAL = MODE != "production"
-if MODE in ("demo","public") and os.getenv("DATABASE_URL"):
-    raise RuntimeError("Unset DATABASE_URL before starting demo mode")
+if MODE in ("demo", "public", "accounts") and os.getenv("DATABASE_URL"):
+    raise RuntimeError("Unset DATABASE_URL before starting local mode")
 SOURCE = "demo_fixture" if MODE in ("demo","test") else "hibp"
 
 
@@ -61,10 +61,20 @@ def migrate(reset=False):
     if not LOCAL:
         raise RuntimeError("Apply reviewed SQL separately in production")
     with db() as c:
+        if MODE == "accounts":
+            if reset:
+                raise RuntimeError("Refusing to reset account data")
+            # Bind this private store to one issuer even if project settings change.
+            issuer = os.environ["SUPABASE_URL"].rstrip("/") + "/auth/v1"
+            c.execute((ROOT / "migrations/accounts.sql").read_text(encoding="utf8"))
+            c.execute("INSERT INTO auth.project(issuer) VALUES (%s) ON CONFLICT DO NOTHING", (issuer,))
+            if c.execute("SELECT issuer FROM auth.project").fetchone()["issuer"] != issuer:
+                raise RuntimeError("This database belongs to another Supabase project")
         if reset:
             c.execute("DROP SCHEMA IF EXISTS forge CASCADE")
         if not c.execute("SELECT to_regclass('forge.services') AS t").fetchone()["t"]:
-            for file in (["demo","001"] if MODE == "public" else ["demo","001","seed"]):
+            files = {"accounts": ["001"], "public": ["demo", "001"]}
+            for file in files.get(MODE, ["demo", "001", "seed"]):
                 c.execute(
                     (ROOT / "migrations" / f"{file}.sql").read_text(encoding="utf8")
                 )

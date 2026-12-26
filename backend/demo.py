@@ -10,7 +10,7 @@ import uvicorn
 
 
 def main():
-    if os.getenv("FORGE_MODE", "demo") not in ("demo","public") or os.getenv("DATABASE_URL"):
+    if os.getenv("FORGE_MODE", "demo") not in ("demo", "public", "accounts") or os.getenv("DATABASE_URL"):
         sys.exit("Use a clean demo environment with DATABASE_URL unset")
     root = Path(__file__).resolve().parent
     os.chdir(root)
@@ -29,7 +29,7 @@ def main():
         )
     migrate()
     if not sync():
-        if os.getenv("FORGE_MODE") != "public":
+        if os.getenv("FORGE_MODE") not in ("public", "accounts"):
             sys.exit("Demo sync failed. Check source_runs.error_code.")
         print("Public catalog unavailable. Showing the last sync status. Retry with Check now.")
     stop = Event()
@@ -37,11 +37,12 @@ def main():
     thread = Thread(target=run, args=(stop, False), daemon=True)
     thread.start()
     try:
-        print("Local API | http://127.0.0.1:8000/ | Keep this window open. Ctrl+C to stop.")
+        port = 8011 if os.getenv("FORGE_MODE") == "accounts" else 8000
+        print(f"Local API | http://127.0.0.1:{port}/ | Keep this window open. Ctrl+C to stop.")
         uvicorn.run(
             "forge.api:app",
             host="127.0.0.1",
-            port=8000,
+            port=port,
             access_log=False,
             proxy_headers=False,
         )

@@ -18,16 +18,17 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from ai.model import ProviderError, count_requests, verified_models
 
-PUBLIC = os.getenv("RISK_MODE") == "public"
-LIVE = os.getenv("RISK_MODE", "demo") in ("live","public")
+ACCOUNTS = os.getenv("RISK_MODE") == "accounts"
+PUBLIC = ACCOUNTS or os.getenv("RISK_MODE") == "public"
+LIVE = os.getenv("RISK_MODE", "demo") in ("live", "public", "accounts")
 POLICY = os.getenv("RISK_POLICY", "v10")
 if POLICY not in ("v9", "v10"):
     raise ValueError("Choose RISK_POLICY v9 or v10")
 ENGINE_VERSION = "claims-v10" if POLICY == "v10" else "partial-v1"
-MODE = "public" if PUBLIC else ("live" if LIVE else "demo")
+MODE = "accounts" if ACCOUNTS else "public" if PUBLIC else ("live" if LIVE else "demo")
 DB = Path(__file__).with_name(f"agent-{MODE}-{ENGINE_VERSION}.sqlite")
 AUTH = 'Bearer ' + os.getenv('C_TOKEN','' if LIVE else 'demo-c')
-CALLBACK = os.getenv("C_CALLBACK","") if LIVE and not PUBLIC else 'http://127.0.0.1:8000/internal/v1/analysis-results'
+CALLBACK = os.getenv("C_CALLBACK","") if LIVE and not PUBLIC else f'http://127.0.0.1:{8011 if ACCOUNTS else 8000}/internal/v1/analysis-results'
 
 
 def allowed(job, live):
@@ -130,7 +131,7 @@ def work(stop):
 
 @asynccontextmanager
 async def lifespan(app):
-    if os.getenv("RISK_MODE","demo") not in ("demo","live","public") or os.getenv("RISK_API","chat") not in ("responses","chat"):
+    if os.getenv("RISK_MODE","demo") not in ("demo","live", "public", "accounts") or os.getenv("RISK_API","chat") not in ("responses","chat"):
         raise RuntimeError("Invalid risk configuration")
     if int(os.getenv("RISK_DAILY_JOBS","25"))<1:
         raise RuntimeError("Set a positive daily job limit")
@@ -207,4 +208,4 @@ if __name__ == '__main__':
     from ai.model import prompt_for_key
     if not os.getenv('RISK_AGENT_API_KEY'):
         prompt_for_key()
-    uvicorn.run(app, host='127.0.0.1',port=8100,proxy_headers=False,access_log=False)
+    uvicorn.run(app, host='127.0.0.1',port=8111 if ACCOUNTS else 8100,proxy_headers=False,access_log=False)

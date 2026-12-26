@@ -33,7 +33,7 @@ const monitoring={engine:row.engine,scheduler:'running',risk:'connected',last_be
  const modeLink=p.locator('.banner.muted a[href$="timeline=all"]')
  await modeLink.click()
  await p.locator('#monitoring-timeline').waitFor()
- assert.equal(await p.locator('meta[name="sitewatch-build"]').getAttribute('content'),'7.3.0')
+ assert.equal(await p.locator('meta[name="sitewatch-build"]').getAttribute('content'),'11.0.0')
  await p.getByRole('link',{name:'Sites',exact:true}).click()
  const held=p.locator('.notice-link[href$="timeline=review"]')
  const panel=p.locator('#monitoring-timeline')

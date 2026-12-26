@@ -20,6 +20,17 @@ BACK = ROOT / "backend"
 sys.path.insert(0, str(BACK))
 
 
+class AccountHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        # Never log auth redirects or query parameters.
+        pass
+
+    def end_headers(self):
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+
 def wait_ready(child, url, token):
     for _ in range(360):
         if child.poll() is not None:
@@ -41,19 +52,23 @@ def wait_ready(child, url, token):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("mock", "demo", "public"), default="mock")
+    parser.add_argument("--mode", choices=("mock", "demo", "public", "accounts"), default="mock")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument(
         "--risk-api", choices=("responses", "chat"), default="responses"
     )
     args = parser.parse_args()
-    public = args.mode == "public"
+    accounts = args.mode == "accounts"
+    public = accounts or args.mode == "public"
+    api_port, web_port, risk_port = (8011, 5181, 8111) if accounts else (8000, 5173, 8100)
+    web_origin = f"http://127.0.0.1:{web_port}"
+    dist = ROOT / "sitewatch" / ("dist-accounts" if accounts else "dist")
     real = args.mode != "mock"
     if os.getenv("DATABASE_URL") or os.getenv("FORGE_MODE", "demo") != "demo":
         raise SystemExit("Use an isolated demo environment")
-    if not (ROOT / "sitewatch/dist/onboarding.html").is_file():
+    if not accounts and not (dist / "onboarding.html").is_file():
         raise SystemExit("Build SiteWatch first.")
-    for port in [8000, 5173, 8100] if real else [8000, 5173]:
+    for port in [api_port, web_port] + ([risk_port] if real else []):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", port))
     # Explicitly separate credentials and avoid forwarding unrelated secrets.
@@ -79,19 +94,25 @@ def main():
             "PROGRAMFILES",
         }
     }
+    if accounts:
+        from account_setup import build
+
+        project = build(common)
     common["RISK_POLICY"] = os.getenv("RISK_POLICY", "v10")
     token = secrets.token_urlsafe(36)
     common.update(C_TOKEN=token, PYTHONUTF8="1", PYTHONUNBUFFERED="1")
     be = dict(
         common,
-        FORGE_MODE="public" if public else "demo",
+        FORGE_MODE=args.mode if public else "demo",
         FORGE_ADVISORIES="1" if public else "0",
         FORGE_ENGINE=args.mode,
-        UI_ORIGIN="http://127.0.0.1:5173",
+        UI_ORIGIN=web_origin,
     )
     for k in ("FORGE_PG_PORT", "FORGE_PG_BIN", "FORGE_LOCAL_DSN"):
         if os.getenv(k):
             be[k] = os.environ[k]
+    if accounts:
+        be.update(SUPABASE_URL=project, FORGE_DEMO_C_PORT=str(risk_port))
     children = []
     try:
         if real:
@@ -105,7 +126,7 @@ def main():
                 risk = monitor
             if not risk or not monitor:
                 raise SystemExit(
-                    "Demo requires separate Monitoring and Risk Agent credentials."
+                    "This mode requires separate Monitoring and Risk Agent credentials."
                 )
             be.update(
                 FORGE_MONITOR_PROVIDER="openai",
@@ -120,20 +141,23 @@ def main():
                         common,
                         RISK_AGENT_API_KEY=risk,
                         RISK_API=args.risk_api,
-                        RISK_MODE="public" if public else "demo",
+                        RISK_MODE=args.mode,
                         RISK_DAILY_JOBS=os.getenv("RISK_DAILY_JOBS", "25"),
                     ),
                 )
             )
-            wait_ready(children[-1], "http://127.0.0.1:8100/internal/v1/health", token)
+            wait_ready(children[-1], f"http://127.0.0.1:{risk_port}/internal/v1/health", token)
         children.append(subprocess.Popen([sys.executable, "demo.py"], cwd=BACK, env=be))
-        wait_ready(children[-1], "http://127.0.0.1:8000/v1/watchlist", "demo-a")
+        if accounts:
+            wait_ready(children[-1], f"http://127.0.0.1:{api_port}/internal/v1/ready", token)
+        else:
+            wait_ready(children[-1], "http://127.0.0.1:8000/v1/watchlist", "demo-a")
         handler = partial(
-            http.server.SimpleHTTPRequestHandler, directory=str(ROOT / "sitewatch/dist")
+            AccountHandler if accounts else http.server.SimpleHTTPRequestHandler, directory=str(dist)
         )
-        with http.server.ThreadingHTTPServer(("127.0.0.1", 5173), handler) as server:
+        with http.server.ThreadingHTTPServer(("127.0.0.1", web_port), handler) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()
-            url = "http://127.0.0.1:5173/onboarding.html"
+            url = web_origin + ("/dashboard.html" if accounts else "/onboarding.html")
             print("SiteWatch", args.mode, url, "| Ctrl+C to stop", flush=True)
             try:
                 if not args.no_browser:

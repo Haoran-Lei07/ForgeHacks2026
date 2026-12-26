@@ -32,7 +32,7 @@ from .contracts import (
     Report,
     WatchList,
 )
-from .db import LOCAL, SOURCE, db, digest, health
+from .db import LOCAL, MODE, SOURCE, db, digest, health
 from .domains import normalize
 from .jobs import engine, failure, receive, reconcile
 
@@ -401,7 +401,13 @@ def callback(report: ReportV2 | Report | Failure):
     return {"job_id": report.job_id, "accepted": True}
 
 
-if LOCAL:
+if MODE == "accounts":
+    @app.get("/internal/v1/ready", dependencies=[Depends(service)], include_in_schema=False)
+    def ready():
+        return {"engine": engine()}
+
+
+if LOCAL and MODE != "accounts":
     from fastapi.responses import FileResponse
 
     from .contracts import Job

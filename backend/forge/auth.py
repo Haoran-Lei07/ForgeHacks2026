@@ -7,7 +7,7 @@ import jwt
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from .db import LOCAL, MODE
+from .db import LOCAL, MODE, db
 
 bearer = HTTPBearer(auto_error=False)
 USERS = {
@@ -17,8 +17,8 @@ USERS = {
 
 
 def service_secret():
-    key = os.getenv("C_TOKEN", "demo-c") if LOCAL else os.environ.get("C_TOKEN", "")
-    if not LOCAL and len(key) < 32:
+    key = os.getenv("C_TOKEN", "demo-c") if LOCAL and MODE != "accounts" else os.environ.get("C_TOKEN", "")
+    if (not LOCAL or MODE == "accounts") and len(key) < 32:
         raise RuntimeError("C_TOKEN required")
     return key
 
@@ -49,7 +49,7 @@ def token(
 
 
 def user(t=Depends(token)):
-    if LOCAL:
+    if LOCAL and MODE != "accounts":
         if t in USERS:
             return USERS[t]
         raise HTTPException(401)
@@ -57,6 +57,8 @@ def user(t=Depends(token)):
     if not issuer.startswith("https://"):
         raise HTTPException(503)
     try:
+        if jwt.get_unverified_header(t).get("alg") not in ("ES256", "RS256"):
+            raise HTTPException(401)
         key = keys(issuer).get_signing_key_from_jwt(t)
         payload = jwt.decode(
             t,
@@ -66,9 +68,19 @@ def user(t=Depends(token)):
             audience="authenticated",
             options={"require": ["exp", "iss", "aud", "sub"]},
         )
-        return UUID(payload["sub"])
+        uid = UUID(payload["sub"])
+        if MODE == "accounts" and (
+            payload.get("role") != "authenticated" or payload.get("is_anonymous", False) is not False
+        ):
+            raise HTTPException(401)
+    except jwt.exceptions.PyJWKClientConnectionError:
+        raise HTTPException(503, "Sign-in verification unavailable") from None
     except (jwt.PyJWTError, TypeError, ValueError, AttributeError):
         raise HTTPException(401) from None
+    if MODE == "accounts":
+        with db() as c:
+            c.execute("INSERT INTO auth.users(id) VALUES (%s) ON CONFLICT DO NOTHING", (uid,))
+    return uid
 
 
 def service(t=Depends(token)):

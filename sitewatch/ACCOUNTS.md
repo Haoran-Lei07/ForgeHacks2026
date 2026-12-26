@@ -2,6 +2,18 @@
 
 Keep this folder inside ForgeHacks2026 next to shared/. The included dist/ is the local demo. Continue using the existing Windows setup and launchers for fictional data. No login is needed there.
 
+## V11 local accounts on Windows
+
+1. Use a dedicated Supabase project with email and password sign-in, email confirmation and an active ES256 or RS256 signing key. In Authentication > URL Configuration set Site URL to `http://127.0.0.1:5181/dashboard.html`. Save changes. This setting is for a local development project only.
+2. Run **Setup SiteWatch.cmd** at the repository root. Configure both AI credentials as described in the main README. Live analysis can incur charges.
+3. Run **Start SiteWatch Accounts.cmd**. On first launch paste the Supabase dashboard address. The helper opens Project Settings > API Keys. Copy only the **Publishable key** starting with `sb_publishable_`. The helper checks the email provider and public signing keys, saves public values to the ignored `sitewatch/.env.accounts.local` and builds `dist-accounts`. To update the key, run `backend\.venv\Scripts\python.exe configure_accounts.py` from the root before restarting.
+4. Open the dashboard on port 5181. Select **Create an account**, enter your email and a new password, follow the email confirmation link and return to sign in. Confirmation redirects never log you in automatically. Do not reuse your database password.
+5. In `chrome://extensions`, enable Developer mode, choose **Load unpacked**, select `sitewatch/dist-accounts` and sign in separately with the same account. Reload the extension after rebuilding. Use Settings > Sign out in each client. Keep the local server running. Ctrl+C stops the web and API services. To stop the separate PostgreSQL process, run `.venv\Scripts\python.exe local_pg.py stop` in backend after stopping all services that use this cluster.
+
+The web app uses loopback port 5181, the API uses 8011 and Risk uses 8111. The account API accepts signed Supabase user tokens for this project. It rejects demo identities and anonymous sessions. Only verified user UUIDs are mirrored to the local auth table. The dedicated forge_accounts database is bound to the first issuer. Use a fresh cluster to switch projects. Do not run accounts.sql on Supabase. The web and extension builds contain only public client settings. Never use service-role credentials here.
+
+Registration and email verification use Supabase. Watchlists and alerts stay on this computer. Other computers running their own backend have separate data. Account deletion in Supabase does not purge local records, and signed access tokens can remain valid until expiry. Local incident notification email is disabled. The launcher does not publish a hosted API or a Chrome Web Store listing.
+
 ## Connect to staging
 
 Ask the backend owner for the HTTPS SiteWatch API origin, the matching Supabase project URL and its public publishable key. The API must accept this project's user tokens. See ../backend/README.md for production mode, migrations, JWT configuration and UI_ORIGIN for web hosting. The local demo cannot validate these accounts.
@@ -29,15 +41,17 @@ Save the file, then run `npm.cmd run build:accounts`. In chrome://extensions ena
 
 ## Reproduce the simulated login test
 
-In a separate PowerShell session in sitewatch/ after npm ci, run the following. This overwrites dist-accounts with a test build. Close that shell and rebuild with your staging configuration before loading the extension.
+In a separate PowerShell session in sitewatch/ after npm ci, run the following. This builds into a separate directory. Close this shell after testing to discard the temporary environment variables.
 
 ```powershell
 npx.cmd playwright install chromium
 $env:VITE_SITEWATCH_API_ORIGIN = "https://api.example.com"
 $env:VITE_SUPABASE_URL = "https://auth.example.com"
 $env:VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fakeForTesting"
-npm.cmd run build:accounts
+npm.cmd run build:accounts -- --outDir dist-accounts-test
+$env:SITEWATCH_TEST_DIST = "../dist-accounts-test"
 node tests/accounts.cjs
+node tests/accounts.cjs --extension
 ```
 
 The browser test intercepts HTTP calls. It covers confirmation prompts, failed login, bearer headers, reloads, sign-out and switching users. It does not verify real email delivery, token refresh, hosted API configuration or extension permissions. Account login alone does not enable live breach detection.

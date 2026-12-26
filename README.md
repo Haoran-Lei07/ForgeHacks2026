@@ -2,6 +2,15 @@
 
 SiteWatch connects a Chrome extension, the monitoring backend and the risk assessment service. Local rules suggest services. Only confirmed domains go to the backend. A service notice never establishes personal exposure.
 
+## V11 · Local deployment with Supabase Auth
+
+See [Account setup](sitewatch/ACCOUNTS.md) for registration and sign-in on Windows.
+Run **Start SiteWatch Accounts.cmd** after setup. Load **sitewatch/dist-accounts** for
+the account extension. The website and extension use separate sessions and share
+the same user's local watchlist through the API. Supabase hosts authentication.
+The API, PostgreSQL data and analysis services run on the local computer.
+The bundled **sitewatch/dist** and the other demo launchers retain demo identities.
+
 ## Partial verification
 
 The backend and worker share the engine suffix `partial-v1`. Deploy them together. Use an isolated database for testing. Changing the engine can requeue existing subscriptions and incur model costs.

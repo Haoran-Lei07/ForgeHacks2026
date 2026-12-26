@@ -7,6 +7,10 @@ import Popup from './screens/Popup'
 import './styles.css'
 import AccountGate from './components/AccountGate'
 import {accounts} from './services/account'
+// Email verification opens the website. Never import a session from a link.
+if(accounts && /(?:^#|&)(access_token|refresh_token|error)=/.test(location.hash)){
+  history.replaceState(null,'',location.pathname)
+}
 function App(){
  const {state,loading,reload}=useApp()
  const path=location.pathname
