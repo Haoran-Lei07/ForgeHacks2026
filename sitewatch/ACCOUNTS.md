@@ -2,7 +2,7 @@
 
 Keep this folder inside ForgeHacks2026 next to shared/. The included dist/ is the local demo. Continue using the existing Windows setup and launchers for fictional data. No login is needed there.
 
-## V11 local accounts on Windows
+## V12 local accounts on Windows
 
 1. Use a dedicated Supabase project with email and password sign-in, email confirmation and an active ES256 or RS256 signing key. In Authentication > URL Configuration set Site URL to `http://127.0.0.1:5181/dashboard.html`. Save changes. This setting is for a local development project only.
 2. Run **Setup SiteWatch.cmd** at the repository root. Configure both AI credentials as described in the main README. Live analysis can incur charges.
@@ -55,3 +55,13 @@ node tests/accounts.cjs --extension
 ```
 
 The browser test intercepts HTTP calls. It covers confirmation prompts, failed login, bearer headers, reloads, sign-out and switching users. It does not verify real email delivery, token refresh, hosted API configuration or extension permissions. Account login alone does not enable live breach detection.
+
+### Frontend authentication update
+The account screen now has a dedicated confirmation view, resend and change-email actions, and explicit sign-in error feedback. A fresh login must return a session before the account gate opens; signup alone does not open it. Existing saved sessions remain supported and the backend connection must succeed. Demo mode remains intentionally login-free. If confirmation links fail, check the Supabase Site URL above and keep the local account launcher running; email delivery and redirect settings remain project-owner responsibilities.
+
+### Account UI refresh
+- Sign-in, signup, confirmation, and connection states share a responsive account layout with padded cards, labelled inputs, and a password visibility control. The Chrome popup uses a compact layout and can scroll when messages or long email addresses increase its height.
+- The confirmation screen shows the destination email and provides edit, resend, and return-to-sign-in actions. Returned confirmation links display neutral sign-in guidance; expired/error links display recovery instructions. No tokens or session codes from a redirect are imported.
+- For an expired link, enter the account email on the sign-in screen and select **Resend verification email**. This requests another link from Supabase; it does not change provider email delivery or redirect configuration.
+- The updated frontend regression test intercepts requests and checks URL cleanup, confirmation, password visibility, resizing, email editing, resend, rejected login, successful login, and account isolation. It uses fixture credentials only and does not contact Supabase or an AI provider.
+- Restart **Start SiteWatch Accounts.cmd** to rebuild the account frontend. Reload the extension from chrome://extensions afterward. The included login-free demo build remains unchanged.

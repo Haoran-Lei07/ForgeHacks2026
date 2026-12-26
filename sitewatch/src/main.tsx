@@ -8,8 +8,15 @@ import './styles.css'
 import AccountGate from './components/AccountGate'
 import {accounts} from './services/account'
 // Email verification opens the website. Never import a session from a link.
-if(accounts && /(?:^#|&)(access_token|refresh_token|error)=/.test(location.hash)){
-  history.replaceState(null,'',location.pathname)
+let verification:'returned'|'error'|undefined
+if(accounts){
+  const fragment=new URLSearchParams(location.hash.slice(1))
+  const query=new URLSearchParams(location.search)
+  if(fragment.has('error')||query.has('error'))verification='error'
+  else if(fragment.has('access_token')||fragment.has('refresh_token'))verification='returned'
+  if(verification||query.has('code')||query.has('token_hash')){
+    history.replaceState(null,'',location.pathname)
+  }
 }
 function App(){
  const {state,loading,reload}=useApp()
@@ -20,4 +27,4 @@ function App(){
  return <Dashboard/>
 }
 const app=<AppProvider><App/></AppProvider>
-createRoot(document.getElementById('root')!).render(<React.StrictMode>{accounts?<AccountGate>{app}</AccountGate>:app}</React.StrictMode>)
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{accounts?<AccountGate verification={verification}>{app}</AccountGate>:app}</React.StrictMode>)

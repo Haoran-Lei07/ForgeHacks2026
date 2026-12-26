@@ -13,7 +13,7 @@ const dist=resolve(__dirname,process.env.SITEWATCH_TEST_DIST||'../dist-accounts'
  const errors=[], calls=[]
  page.setDefaultTimeout(6000)
  page.on('pageerror',e=>errors.push(e.message))
- let id='alpha'
+ let id='alpha', resendCount=0
  try{
  await page.route('**/*',async route=>{
    const req=route.request(), url=new URL(req.url()), path=url.pathname
@@ -22,6 +22,7 @@ const dist=resolve(__dirname,process.env.SITEWATCH_TEST_DIST||'../dist-accounts'
    if(url.origin==='https://auth.example.com'){
      assert.equal(req.headers().apikey,'sb_publishable_fakeForTesting')
      if(path.endsWith('/signup'))return route.fulfill({json:{id,email:'a@example.com'}})
+     if(path.endsWith('/resend')){resendCount++;return route.fulfill({json:{}})}
      if(path.endsWith('/logout'))return route.fulfill({status:204})
      if(path.endsWith('/token')){
        if(req.postDataJSON().password==='incorrect')return route.fulfill({status:400,json:{message:'Bad password'}})
@@ -53,13 +54,65 @@ const dist=resolve(__dirname,process.env.SITEWATCH_TEST_DIST||'../dist-accounts'
  await page.goto(app+'/dashboard.html#access_token=discard&refresh_token=discard')
  await btn('Sign in').waitFor()
  assert.equal(new URL(page.url()).hash,'')
+ await page.getByText(/Returned from the confirmation link/).waitFor()
+ await page.goto(app+'/dashboard.html?error=access_denied&error_code=otp_expired')
+ await page.getByRole('alert').filter({hasText:'This confirmation link could not be used'}).waitFor()
+ assert.equal(new URL(page.url()).hash,'')
+ if(!extension){
+   for(const width of [320,380,1280]){
+     await page.setViewportSize({width,height:width===1280?800:560})
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Sign-in page overflows at '+width+'px')
+   }
+   await page.reload()
+   await btn('Sign in').waitFor()
+   if(process.env.SITEWATCH_SCREENSHOTS)await page.screenshot({path:process.env.SITEWATCH_SCREENSHOTS+'/login.png'})
+ }
  await btn('Create an account').click()
  await fill('example-password')
+ await btn('Show password').click()
+ assert.equal(await page.getByLabel('Password',{exact:true}).getAttribute('type'),'text')
+ await btn('Hide password').click()
+ assert.equal(await page.getByLabel('Password',{exact:true}).getAttribute('type'),'password')
+ if(process.env.SITEWATCH_SCREENSHOTS)await page.screenshot({path:process.env.SITEWATCH_SCREENSHOTS+'/signup.png'})
  await btn('Create account').click()
  await page.getByText(/Check your email for/).waitFor()
+ if(process.env.SITEWATCH_SCREENSHOTS)await page.screenshot({path:process.env.SITEWATCH_SCREENSHOTS+'/verification.png'})
+ await btn('Resend verification email').click()
+ await page.getByRole('status').filter({hasText:'Confirmation email requested'}).waitFor()
+ assert.equal(resendCount,1)
+ await btn('Edit email address').click()
+ await page.getByLabel('Email',{exact:true}).fill('changed@example.com')
+ await page.getByLabel('Password',{exact:true}).fill('example-password')
+ await btn('Create account').click()
+ await page.getByText('changed@example.com',{exact:true}).waitFor()
+ await btn("Back to sign in").click()
  await fill('incorrect')
  await btn('Sign in').click()
  await page.getByText(/Sign-in failed/).waitFor()
+ if(!extension){
+   await page.setViewportSize({width:380,height:560})
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   // Popup-sized page with the same account UI, without modifying the signed-in state.
+   await page.goto(app+'/popup.html')
+   await btn('Sign in').waitFor()
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   if(process.env.SITEWATCH_SCREENSHOTS)await page.screenshot({path:process.env.SITEWATCH_SCREENSHOTS+'/popup.png',fullPage:true})
+   await btn('Create an account').click()
+   await fill('example-password')
+   await btn('Create account').click()
+   await page.getByText(/Check your email for/).waitFor()
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),'Verification should fit the default popup')
+   if(process.env.SITEWATCH_SCREENSHOTS)await page.screenshot({path:process.env.SITEWATCH_SCREENSHOTS+'/popup-verification.png',fullPage:true})
+   await page.emulateMedia({colorScheme:'dark'})
+   if(process.env.SITEWATCH_SCREENSHOTS)await page.screenshot({path:process.env.SITEWATCH_SCREENSHOTS+'/popup-dark.png',fullPage:true})
+   await page.emulateMedia({colorScheme:'light'})
+   await page.setViewportSize({width:320,height:560})
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   await page.setViewportSize({width:1280,height:800})
+   await page.goto(app+'/dashboard.html')
+   await btn('Sign in').waitFor()
+ }
  assert.equal(calls.length,0)
  for(id of ['alpha','beta']){
    await fill('example-password')
@@ -83,7 +136,7 @@ const dist=resolve(__dirname,process.env.SITEWATCH_TEST_DIST||'../dist-accounts'
  }
  assert(calls.includes('/v1/alerts'))
  assert.deepEqual(errors,[])
- console.log('PASS signup, confirmation, rejected credentials, two users, bearer, reload, sign-out and cache isolation')
+ console.log('PASS signup, verification link feedback, email editing/resend, password visibility, responsive account UI, rejected credentials, two users, bearer, reload, sign-out and cache isolation')
  }catch(e){console.log(await page.locator('body').innerText(),errors);throw e}
  finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
