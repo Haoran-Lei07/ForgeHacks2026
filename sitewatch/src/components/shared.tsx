@@ -52,7 +52,7 @@ export function AppProvider({children}:{children:ReactNode}){
  async function run(task:()=>Promise<unknown>,message?:string){setBusy(true);setError(null);try{await task();await reload();if(message)setNotice(message);return true}catch(e){setError(e instanceof Error?e.message:'Something went wrong. Try again.');return false}finally{setBusy(false)}}
  return <AppContext.Provider value={{state,loading,offline,error,notice,busy,run,reload,dismiss:()=>{setError(null);setNotice(null)}}}>{children}</AppContext.Provider>
 }
-function NoticeLink({to,label}:{to:string,label:string}){
+export function NoticeLink({to,label}:{to:string,label:string}){
  const popup=location.pathname.endsWith('/popup.html')
  return <> <a className="notice-link" href={(popup?'./dashboard.html':'')+'#'+to}
    target={popup?'_blank':undefined} rel={popup?'noopener noreferrer':undefined}
@@ -78,9 +78,9 @@ function BackendFeedback({state}:{state:WatchState}){
    : <NoticeLink to="overview" label="Overview"/>
  const failed=checks.some(c=>c?.status==='failed'||c?.status==='partial')
  return <>
- {mode==='live'&&<div className="banner muted"><Shield size={17}/><span>Public HIBP catalog · AI review of service incidents. Personal exposure remains unknown.</span></div>}
+ {mode==='live'&&<div className="banner muted"><Shield size={17}/><span>Public HIBP catalog · AI review of service incidents. Personal exposure remains unknown.{timeline()}</span></div>}
  {(mode==='mock' ||mode==='demo')&&<div className="banner muted"><Shield size={17}/><span>
-   {mode==='mock'?'Simulated risk reports':'AI risk analysis'} · Fictional catalog only. Live breaches are not checked.
+   {mode==='mock'?'Simulated risk reports':'AI risk analysis'} · Fictional catalog only. Live breaches are not checked.{timeline()}
  </span></div>}
  {backend.monitoring?.classifier==='configuration_error'&&<div className="banner warning"><span>Monitoring Agent credentials unavailable. Ambiguous matches need review.{timeline()}</span></div>}
  {(mode==='demo'||mode==='live')&&backend.monitoring?.risk!=='connected'&&<div className="banner warning"><span>Risk Agent unavailable. New reports may be delayed.{timeline()}</span></div>}

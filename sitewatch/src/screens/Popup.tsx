@@ -15,7 +15,7 @@ export default function Popup(){
  return <div className="popup">
   <header className="popup-header"><Brand small/><ThemeToggle/></header>
   <div className="popup-body">
-   <Feedback/>
+   {state.onboarded&&<Feedback/>}
    {!state.onboarded?<StatePanel title="Keep an eye on your sites" description="Choose how SiteWatch stores domains before you start tracking." action={<button className="btn primary" onClick={()=>openPage('onboarding.html')}>Set up SiteWatch <ArrowRight size={16}/></button>}/>:
    <>
    <div className="popup-heading"><h2>Current site</h2>{domain&&(!site||(state.backend&&!site.watchId))&&!excluded?<button className="text-link" disabled={busy} onClick={()=>run(()=>siteWatch.addSite(domain,site?'discovery':'manual'),'Monitoring requested.')}>{state.backend?'Confirm monitoring':'Track site'}</button>:<span className="subtle">This tab</span>}</div>

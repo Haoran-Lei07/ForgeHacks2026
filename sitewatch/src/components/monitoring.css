@@ -114,3 +114,44 @@ details[open] > summary .decision-chevron { transform: rotate(90deg); }
 .monitoring-panel .decision-details {grid-template-columns:minmax(0,1fr)}
 .monitoring-panel .decision-progress time {font-size:12px}
 .monitoring-panel .monitoring-health-item span,.monitoring-panel small {font-size:12px}
+
+/* The card itself owns the gutter, including when a new section is inserted. */
+.card.panel.monitoring-panel {
+  --gutter: clamp(16px, 2.2vw, 28px);
+  padding: 12px var(--gutter) 24px;
+}
+.monitoring-panel .monitoring-title,
+.monitoring-panel .monitoring-rows,
+.monitoring-panel .monitoring-retry,
+.monitoring-panel .monitoring-truncated { padding-inline: 0; }
+.monitoring-panel .monitoring-title { border-bottom: 0; }
+.monitoring-panel .monitoring-health,
+.monitoring-panel .monitoring-evaluation {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.monitoring-panel .monitoring-evaluation { margin-top: 12px; }
+.monitoring-panel .decision-summary { padding: 16px 12px; border-radius: 8px; }
+.monitoring-panel .decision-details { padding: 20px; margin: 0 12px 16px; }
+.monitoring-panel .decision-progress ol { padding: 0; margin: 0 0 0 6px; }
+.monitoring-panel .decision-progress li { padding-inline-start: 20px; }
+.monitoring-panel .evaluation-details { padding: 4px 20px 20px; gap: 14px; }
+.monitoring-panel .evaluation-details :is(th,td) { padding: 12px 16px; }
+.monitoring-panel .evaluation-details .table-scroll { min-width: 0; }
+.report-details { display: grid; gap: 12px; min-width: 0; }
+.report-details > details { border: 1px solid var(--line); border-radius: 10px; padding: 0 18px; background: var(--surface-2); }
+.report-details summary { cursor: pointer; padding: 15px 0; font-weight: 600; }
+.report-details > details[open] { padding-bottom: 16px; }
+.report-details > details > :not(summary) + * { margin-top: 12px; }
+.report-details ol { list-style: decimal; padding-left: 24px; }
+.report-details blockquote { padding: 10px 14px; border-left: 3px solid var(--primary); background: var(--surface); }
+.report-details select { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+@media (max-width:700px) {
+  .card.panel.monitoring-panel { padding-block: 10px 18px; }
+  .monitoring-panel .decision-summary { padding-inline: 2px; }
+  .monitoring-panel .decision-details { margin-inline: 0; padding: 14px; }
+  .monitoring-panel .evaluation-details { padding: 4px 14px 14px; }
+  .monitoring-panel .decision-summary .monitoring-badge { max-width: 100%; }
+  .monitoring-panel .monitoring-health { grid-template-columns: minmax(0,1fr); }
+  .monitoring-panel .monitoring-health-item + .monitoring-health-item { border-inline-start:0; padding-inline-start:0; border-top:1px solid var(--line); padding-top:10px; }
+}

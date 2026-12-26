@@ -40,3 +40,16 @@
 .report-plan summary:focus-visible,.report-detail summary:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
 .report-plan ol,.report-detail ol{list-style:decimal;padding-inline-start:1.5rem}
 .report-plan li+li,.report-detail li+li{margin-top:6px}
+
+.dashboard-body .feedback .banner { padding: 14px clamp(16px, 2vw, 24px); }
+.dashboard-body .incident-card { padding: clamp(16px, 2.2vw, 28px); }
+.dashboard-body .notice-link {
+  display: inline-block;
+  color: var(--primary);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.dashboard-body .notice-link:hover { text-decoration-thickness: 2px; }

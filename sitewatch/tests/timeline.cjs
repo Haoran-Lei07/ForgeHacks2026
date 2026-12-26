@@ -30,6 +30,11 @@ const monitoring={engine:row.engine,scheduler:'running',risk:'connected',last_be
  for(const name of ['Continue','Continue','Finish setup'])await p.getByRole('button',{name,exact:true}).click()
  await p.waitForURL('**/dashboard.html')
  await p.getByRole('link',{name:'Sites',exact:true}).click()
+ const modeLink=p.locator('.banner.muted a[href$="timeline=all"]')
+ await modeLink.click()
+ await p.locator('#monitoring-timeline').waitFor()
+ assert.equal(await p.locator('meta[name="sitewatch-build"]').getAttribute('content'),'7.3.0')
+ await p.getByRole('link',{name:'Sites',exact:true}).click()
  const held=p.locator('.notice-link[href$="timeline=review"]')
  const panel=p.locator('#monitoring-timeline')
  const filter=panel.getByLabel('Filter decisions')
@@ -46,8 +51,22 @@ const monitoring={engine:row.engine,scheduler:'running',risk:'connected',last_be
  await panel.locator('.feed-summary summary').click()
  await panel.getByText('Example notice').waitFor()
  await panel.locator('.monitoring-evaluation:not(.feed-summary) summary').click()
+ const checkSpacing=async()=>{
+   const insets=await panel.evaluate(el=>{
+     const card=el.getBoundingClientRect()
+     return Array.from(el.children).map(child=>{
+       const rect=child.getBoundingClientRect()
+       return Math.min(rect.left-card.left,card.right-rect.right)
+     })
+   })
+   assert(Math.min(...insets)>=16, 'Missing card padding: '+insets)
+   console.log('Smallest card inset including border:',Math.min(...insets))
+ }
+ await checkSpacing()
+ if(process.env.TIMELINE_PREVIEW)await panel.screenshot({path:process.env.TIMELINE_PREVIEW})
  await p.getByRole('button',{name:'Switch to dark theme'}).click()
  await p.setViewportSize({width:350,height:780})
+ await checkSpacing()
  assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  await p.locator('.notice-link[href$="timeline=failures"]').click()
  await panel.locator('.monitoring-badge.error').waitFor()
@@ -56,6 +75,16 @@ const monitoring={engine:row.engine,scheduler:'running',risk:'connected',last_be
  const [tab]=await Promise.all([context.waitForEvent('page'),held.click()])
  await tab.locator('#monitoring-timeline .monitoring-badge.review').waitFor()
  assert.equal(await tab.getByLabel('Filter decisions').inputValue(),'Under review')
+ await p.goto(origin+'/onboarding.html')
+ for(const step of ['Privacy by design','How should sites be added?','Add your first sites']){
+   await p.getByRole('heading',{name:step,exact:true}).waitFor()
+   assert.equal(await p.locator('.banner,.feedback').count(),0)
+   if(step!=='Add your first sites')await p.getByRole('button',{name:'Continue'}).click()
+ }
+ await p.getByLabel('Domain',{exact:true}).fill('invalid')
+ await p.getByRole('button',{name:'Add',exact:true}).click()
+ await p.getByText('Enter a valid public domain.').waitFor()
+ console.log('PASS no monitoring banners during setup, validation visible')
  assert.deepEqual(errors,[])
  console.log('PASS filtered links, repeat clicks, keyboard expansion, advisory, narrow layout, popup navigation')
  }finally{await browser.close()}
