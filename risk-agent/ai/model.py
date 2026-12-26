@@ -87,7 +87,7 @@ def choose_action(mode, history, tools, step):
         if not key:
             raise ValueError("Missing OPENAI_API_KEY")
         headers["Authorization"] = "Bearer " + key
-        finishing = tools[0]["function"]["name"] == "finish"
+        finishing = tools[0]["function"]["name"] in ("finish", "review_claims")
         body.update(model=MODEL, tool_choice="required", parallel_tool_calls=False,
                     store=False, max_completion_tokens=8192 if finishing else 256)
     elif mode == "ollama":

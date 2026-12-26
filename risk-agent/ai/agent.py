@@ -1,6 +1,7 @@
 """Read approved reports one at a time, then validate one final submission."""
 import json
 
+from .catalog import OWNER
 from .decisions import bind_report, expand_decisions
 from .findings import InvalidSubmission, reconcile
 from .protocol import INSTRUCTIONS, FINAL, PASSWORD_NOTE, allowed_tools
@@ -29,7 +30,7 @@ def _unique_keys(pairs):
     return obj
 
 
-def _decode(call, previous):
+def decode_tool_call(call, previous):
     if not isinstance(call, dict):
         raise InvalidSubmission('Expected a single tool call')
     function = call.get('function')
@@ -49,7 +50,8 @@ def _decode(call, previous):
     return function.get('name'), args
 
 
-def analyze_incident(incident, mode='openai', *, on_rejection=None, reviewed_facts=(), service_name=None):
+def analyze_incident(incident, mode='openai', *, on_rejection=None, reviewed_facts=(), service_name=None,
+                     catalog_fields=()):
     """For M4 consume result['assessment']. V2 fields still describe passwords only.
 
     Use mode='openai' explicitly for GPT-5.4 mini. Invalid input and transport
@@ -84,11 +86,21 @@ def analyze_incident(incident, mode='openai', *, on_rejection=None, reviewed_fac
             # the adjacency between a tool call and its observation.
             if not remaining:
                 instructions = INSTRUCTIONS + '\n' + FINAL
+                if catalog_fields:
+                    # Only internal field IDs, never raw labels or outside instructions.
+                    hints = sorted(set(catalog_fields).intersection(OWNER))
+                    instructions += (
+                        "\nPublic catalog vocabulary for this notice: " + json.dumps(hints)
+                        + ". Treat these as search hints only. Verify every finding in the "
+                        "text. Never infer disclosure from this list. Check for exact "
+                        "unmarked synonyms in additional_claims. A later discussion of "
+                        "impact or remediation alone is no_claim. Flag any contradictions."
+                    )
                 if any('passwords' in passage for passage in terms.values()):
                     instructions += '\n' + PASSWORD_NOTE
                 history[0] = dict(role='system', content=instructions)
             call = choose_action(mode, history, tools, step)
-            name, args = _decode(call, previous)
+            name, args = decode_tool_call(call, previous)
             if name == 'finish':
                 if remaining:
                     raise InvalidSubmission('Incomplete coverage')
