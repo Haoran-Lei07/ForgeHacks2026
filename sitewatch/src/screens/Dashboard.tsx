@@ -136,7 +136,7 @@ function SettingsPage(){
  {state.backend?<SettingRow title="Disconnect" description="Clears this device’s active session and cache. Backend subscriptions are retained."><button className="btn secondary" disabled={busy} onClick={()=>{if(window.confirm('Disconnect and clear local cache?'))void run(()=>siteWatch.disconnectBackend(),'Disconnected.')}}>Sign out</button></SettingRow>:<SettingRow title="Fictional offline demo" description="Explore the original frontend without API requests."><button className="btn secondary" disabled={busy} onClick={()=>run(()=>siteWatch.loadDemo(),'Offline demo loaded.')}>Load demo</button></SettingRow>}
  </Panel>}
  <Panel title="Tracking & checks" description="Manage collection and security check preferences">
- <SettingRow title="Tracking method" description="Automatic visit collection requires consent and optional tabs access. New domains remain local suggestions until confirmed."><span className="status-badge grey">{s.mode==='automatic'?'Automatic':'Manual'}</span>{s.mode==='automatic'?<button className="btn secondary" onClick={()=>run(()=>siteWatch.disableAutomatic(),'Switched to manual tracking.')}>Use manual</button>:null}</SettingRow>
+ <span id="tracking-settings" tabIndex={-1} style={{display:"block",scrollMarginTop:90}}/><SettingRow title="Tracking method" description="Automatic visit collection requires consent and optional tabs access. New domains remain local suggestions until confirmed."><span className="status-badge grey">{s.mode==='automatic'?'Automatic':'Manual'}</span>{s.mode==='automatic'?<button className="btn secondary" onClick={()=>run(()=>siteWatch.disableAutomatic(),'Switched to manual tracking.')}>Use manual</button>:null}</SettingRow>
  {s.mode==='manual'&&<div className="settings-consent"><label className="consent"><input type="checkbox" checked={autoConsent} onChange={e=>setAutoConsent(e.target.checked)}/><span>I consent to storing visited public domains, visit times and day counts for sign-in and account pages locally, never full URL paths.</span></label><button className="btn primary" disabled={!autoConsent||busy} onClick={enableAutomatic}>Enable automatic tracking</button></div>}
  <SettingRow title="Pause tracking" description="Temporarily stop collecting new visits."><Toggle checked={s.paused} disabled={s.mode!=='automatic'} label="Pause automatic tracking" onChange={paused=>run(()=>siteWatch.updateSettings({paused}))}/></SettingRow>
  <SettingRow title="Check frequency" description="Preference only. The backend schedules source scans; refreshing the UI does not trigger a scan."><select aria-label="Check frequency" className="field" value={s.frequency} onChange={e=>run(()=>siteWatch.updateSettings({frequency:e.target.value as typeof s.frequency}))}><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></SettingRow>
@@ -156,13 +156,28 @@ function SettingsPage(){
 export default function Dashboard(){
  const {state}=useApp()
  const [hash,setHash]=useState(location.hash.slice(1)||'overview')
- useEffect(()=>{const onHash=()=>setHash(location.hash.slice(1)||'overview');window.addEventListener('hashchange',onHash);return()=>window.removeEventListener('hashchange',onHash)},[])
+ const [visit,setVisit]=useState(0)
+ useEffect(()=>{
+   const navigate=()=>{setHash(location.hash.slice(1)||'overview');setVisit(n=>n+1)}
+   window.addEventListener('hashchange',navigate)
+   window.addEventListener('sitewatch:navigate',navigate)
+   return ()=>{window.removeEventListener('hashchange',navigate);window.removeEventListener('sitewatch:navigate',navigate)}
+ },[])
  let page=hash.split(/[/?]/)[0];if(!['overview','sites','site','alerts','settings'].includes(page))page='overview'
  let domain='';try{domain=decodeURIComponent(hash.split('/')[1]??'')}catch{}
  const parsedFilter=new URLSearchParams(hash.split('?')[1]??'').get('status')
  const filter:Status|'All'=statuses.includes(parsedFilter as Status)?parsedFilter as Status:'All'
  const alertCount=state?.incidents.filter(i=>!i.resolved).length??0
- useEffect(()=>{document.title='SiteWatch — '+(page==='site'?'Site details':nav.find(n=>n.key===page)?.label??'Overview');document.getElementById('main-content')?.focus()},[page,domain])
+ useEffect(()=>{document.title='SiteWatch — '+(page==='site'?'Site details':nav.find(n=>n.key===page)?.label??'Overview');},[page,domain])
+ const hasTimeline=!!state?.backend?.monitoring
+ useEffect(()=>{
+   const params=new URLSearchParams(hash.split('?')[1])
+   const section=page==='overview'&&params.has('timeline')?'monitoring-timeline':
+     page==='settings'&&params.get('section')==='tracking'?'tracking-settings':'main-content'
+   const target=document.getElementById(section)??document.getElementById('main-content')
+   target?.focus({preventScroll:true})
+   target?.scrollIntoView({block:'start'})
+ },[hash,visit,page,hasTimeline])
  return <div className="dashboard"><a className="skip-link" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content')?.focus()}}>Skip to main content</a><aside className="sidebar"><div className="sidebar-brand"><Brand/></div><nav aria-label="Main navigation">{nav.map(({key,label,icon:Icon})=><a className={'nav-item '+((page==='site'?'sites':page)===key?'active':'')} key={key} href={'#'+key} aria-current={(page==='site'?'sites':page)===key?'page':undefined}><Icon size={19}/><span>{label}</span>{key==='alerts'&&alertCount>0&&<span className="nav-count">{alertCount}</span>}</a>)}</nav><div className="sidebar-bottom"><div className="sidebar-privacy"><div className="privacy-icon"><LockKeyhole size={17}/></div><div><strong>Privacy first</strong><span>Only confirmed domains are sent.</span></div></div><div className="sidebar-preview">{!isExtension&&<a href="./popup.html" target="_blank" rel="noreferrer" className="text-link">Preview popup <ExternalLink size={14}/></a>}{!isExtension&&<a href="./onboarding.html" className="text-link">Onboarding <ArrowRight size={14}/></a>}</div></div></aside>
- <div className="dashboard-body"><header className="topbar"><div className="breadcrumb"><Shield size={18}/><span>SiteWatch</span><ChevronRight size={15}/><strong>{page==='site'?'Site details':nav.find(n=>n.key===page)?.label}</strong></div><div className="topbar-right"><DemoNote/><ThemeToggle/></div></header><main id="main-content" className="main-content" tabIndex={-1}><Feedback/>{page==='overview'?<Overview/>:page==='sites'?<Sites initialStatus={filter}/>:page==='site'?<SiteDetail key={domain} domain={domain}/>:page==='alerts'?<Alerts/>:<SettingsPage/>}<footer className="main-footer">“No known issues” is not a guarantee of security. Monitoring may miss incidents.</footer></main></div></div>
+ <div className="dashboard-body"><header className="topbar"><div className="breadcrumb"><Shield size={18}/><span>SiteWatch</span><ChevronRight size={15}/><strong>{page==='site'?'Site details':nav.find(n=>n.key===page)?.label}</strong></div><div className="topbar-right"><DemoNote/><ThemeToggle/></div></header><main id="main-content" className="main-content" tabIndex={-1}><Feedback/>{page==='overview'?<Overview key={visit}/>:page==='sites'?<Sites initialStatus={filter}/>:page==='site'?<SiteDetail key={domain} domain={domain}/>:page==='alerts'?<Alerts/>:<SettingsPage/>}<footer className="main-footer">“No known issues” is not a guarantee of security. Monitoring may miss incidents.</footer></main></div></div>
 }

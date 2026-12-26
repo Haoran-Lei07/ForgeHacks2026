@@ -43,7 +43,7 @@ if(process.env.SITEWATCH_LIVE_TEST!=='1')throw Error('Requires an isolated demo 
  const card=page.locator('article.incident-card').filter({hasText:'notes.example'});
  const outcome=await Promise.race([
    card.getByText('Personal exposure: unknown.',{exact:false}).waitFor({timeout:90000}).then(()=>'verified'),
-   page.getByText('report(s) held for review.',{exact:false}).waitFor({timeout:90000}).then(()=>'held')
+   page.getByText('held for review.',{exact:false}).waitFor({timeout:90000}).then(()=>'held')
  ]);
  if(outcome!=='verified') throw Error('Report held for review');
  await card.getByText('Evidence 1 ·',{exact:false}).waitFor();
