@@ -8,7 +8,7 @@ Target: about 3:00. English voiceover; timings are provisional. The last 90 seco
 
 **Voiceover:**
 
-> In December, US and UK cyber agencies urged organizations to prepare for risks to some cryptographic systems. Security threats are changing. But when an incident notice names a service we use, most of us face a more immediate problem: what does the evidence say, am I affected, and what should I do first? We built SiteWatch to turn uncertainty into an evidence-backed next step.
+> In December, US and UK cyber agencies urged organizations to prepare for risks to some cryptographic systems. SiteWatch does not replace encryption. It tackles a problem people face today: when a service we use appears in an incident notice, what does the evidence say, are we affected, and what should we do first? We built it to turn uncertainty into an evidence-backed next step.
 
 ## 0:30–1:30 · Technology and approach
 
