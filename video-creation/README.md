@@ -1,10 +1,10 @@
 # SiteWatch video creation assets
 
-This branch preserves the existing V13 video materials and a discussion draft for a new three-minute structure. The two MP4 files are earlier edits; neither implements `script-draft-v2.md` yet.
+This branch preserves the existing V13 video materials and a discussion draft for a new video shorter than three minutes. The two MP4 files are earlier edits; neither implements `script-draft-v2.md` yet.
 
 ## Start here
 
-- `script-draft-v2.md`: proposed 0:00–0:30 motivation, 0:30–1:30 technology, 1:30–3:00 continuous product demo.
+- `script-draft-v2.md`: proposed 0:00–0:30 motivation, 0:30–1:30 technology, 1:30–2:55 continuous product demo; final video must be under 3:00.
 - `preview/contact.png`: contact sheet from the current edit.
 - `SiteWatch-Demo.mp4`: current 2:40 cut; `SiteWatch-Demo-v1.mp4`: first 2:54 cut. Both have matching English SRT files.
 - `recordings/`: original V13 browser and extension WebM takes, screenshots and shot maps.

@@ -1,6 +1,6 @@
 # SiteWatch video script · discussion draft
 
-Target: about 3:00. English voiceover; timings are provisional. The last 90 seconds follow one continuous product walkthrough.
+Target: strictly under 3:00, preferably 2:50–2:55. English voiceover; timings are provisional. The final section follows one continuous product walkthrough.
 
 ## 0:00–0:30 · Why we built it
 
@@ -22,11 +22,11 @@ Target: about 3:00. English voiceover; timings are provisional. The last 90 seco
 >
 > Today, the report reaches the dashboard and extension. Next, email alerts and follow-up reminders could bring the same findings to users away from the app. Let's follow one incident from sign-up to action.
 
-## 1:30–3:00 · One complete demo
+## 1:30–2:55 · One complete demo
 
 **Visuals:** Use the existing product recordings in chronological order: Sites → paste the full Orbit Desk URL → saved domain → monitoring timeline and exact match → Alerts → expand recommendations and evidence → acknowledge in dashboard → show acknowledged state in installed extension. Use focused crops only where text needs help.
 
-Provisional shot timing: 1:30–1:47 add site; 1:47–2:03 timeline and match; 2:03–2:34 alert, evidence and actions; 2:34–2:48 acknowledgement; 2:48–3:00 extension state and closing line.
+Provisional shot timing: 1:30–1:47 add site; 1:47–2:03 timeline and match; 2:03–2:34 alert, evidence and actions; 2:34–2:47 acknowledgement; 2:47–2:55 extension state and closing line.
 
 **Voiceover:**
 

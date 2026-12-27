@@ -1,6 +1,6 @@
 # Prompt for the next video editor or AI
 
-Create a new, polished SiteWatch project video from the materials on this branch. The current MP4s are references and raw-material indexes, **not the desired final structure**. First review the assets, then make a fresh edit of about 3 minutes. Do not return only a plan: deliver the final video, cover image, subtitles and editable source.
+Create a new, polished SiteWatch project video from the materials on this branch. The current MP4s are references and raw-material indexes, **not the desired final structure**. First review the assets, then make a fresh edit **strictly under 3:00**, targeting about 2:50–2:55. Do not return only a plan: deliver the final video, cover image, subtitles and editable source.
 
 ## Where the assets are
 
@@ -16,7 +16,7 @@ Clone with `git clone --branch video-creation --single-branch https://github.com
 
 1. **0:00–0:30 — Why SiteWatch:** Open with an attractive title/cover frame, then recent verified cyber-security context and the ordinary user's questions: What happened to a service I use? Am I affected? What do I do first? The post-quantum advisories are context for preparation, not a claim that SiteWatch provides encryption or that every encryption method has been broken. Verify any news claim against the official sources below.
 2. **0:30–1:30 — Technology and approach:** Explain local domain suggestions/manual addition, explicit confirmation, public-notice ingestion, exact-domain/verified-alias matching, the Monitoring Agent's ambiguity review, the Risk Agent's two AI passes, code-based citation checks, and delivery to dashboard and extension. Show email alerts and follow-up reminders as **future possibilities**, clearly distinguished from features demonstrated today. Use animated diagrams and purposeful motion graphics, rather than an uninterrupted screen recording.
-3. **1:30–3:00 — One continuous product demo:** Add Orbit Desk from a full URL, show that only the domain is monitored, inspect the monitoring match, open the alert, read its evidence and actions, acknowledge it, and show the acknowledged state in the installed extension. Follow one case in chronological order. Do not interrupt this flow with benchmark cards or unrelated tests.
+3. **1:30–2:55 — One continuous product demo:** Add Orbit Desk from a full URL, show that only the domain is monitored, inspect the monitoring match, open the alert, read its evidence and actions, acknowledge it, and show the acknowledged state in the installed extension. Follow one case in chronological order. Do not interrupt this flow with benchmark cards or unrelated tests.
 
 Do not add spoken or editorial on-screen labels about internal version numbers, replay methods, recording methods, or whether the example is fictional. The submitter will explain production context separately. Do not describe Orbit Desk as a real-world breach, and do not claim a live model call occurred in the recorded walkthrough. If a source UI area contains production-mode wording, choose a faithful shot or tight crop focused on the actual user action; do not fabricate UI or evidence.
 
@@ -34,7 +34,7 @@ Do not add spoken or editorial on-screen labels about internal version numbers, 
 >
 > Today, the report reaches the dashboard and extension. Next, email alerts and follow-up reminders could bring the same findings to users away from the app. Let's follow one incident from sign-up to action.
 
-### 1:30–3:00
+### 1:30–2:55
 
 > I use Orbit Desk for class work, so I add it to my watchlist. I paste a full link, but SiteWatch extracts just orbitdesk.example. That is the domain I approve for monitoring.
 >
@@ -71,13 +71,13 @@ The 17 numbered PNGs in `recordings/` are frame references for the same steps: `
 
 ## Voice, music and QA
 
-- Narration should sound natural and engaged, around **145–155 English words per minute** where phrasing permits. Keep ordinary sentence gaps around 0.2–0.4 seconds; no unexplained multi-second silence. It may finish slightly early within a scene while purposeful visuals continue.
-- **No cough, throat-clear, stray mouth noise, sudden breath or unexplained sound.** Listen to the entire final audio with headphones, especially around old-cut 2:08. If a take has an artifact, replace that take and close the timing gap. Do not assume waveform checks alone prove the sound is clean.
-- Use subtle original or properly licensed music and transitions if they help; speech must remain intelligible. No recognizable copyrighted track or unlicensed stock. Mix to a consistent level, avoid clipping, and ensure any subtitles follow the actual spoken words and timing.
+- Narration should sound natural and engaged, around **145–155 English words per minute** where phrasing permits. Keep ordinary sentence gaps around **0.2 seconds**; no unexplained multi-second silence. It may finish slightly early within a scene while purposeful visuals continue.
+- **No cough, throat-clear, stray mouth noise, sudden breath or unexplained sound.** Listen to the entire final audio with headphones. If a take has an artifact, replace that take and close the timing gap. Do not assume waveform checks alone prove the sound is clean.
+- Music is optional; the team will handle attribution. Mix to a consistent level, avoid clipping, and ensure any subtitles follow the actual spoken words and timing.
 - Inspect the finished film from start to end, including title, every transition, the exact-domain step, evidence quote, acknowledgement, extension state, cover and end frame. Correct claims that are out of sync with the picture. Check that email remains future-facing.
 
 ## Deliverables
 
-Provide: final MP4 (1920×1080, H.264/AAC, about 3:00), separate English SRT, separate cover PNG, editable project/source and a short source/license list. Include a concise note of what was verified by viewing and listening. Send the files or working links; do not stop at a storyboard.
+Provide: final MP4 (1920×1080, H.264/AAC, **strictly shorter than 3:00**, target 2:50–2:55), separate English SRT, separate cover PNG, editable project/source and a short source/license list. Include a concise note of what was verified by viewing and listening. Send the files or working links; do not stop at a storyboard.
 
 Official sources for opening facts: https://www.nsa.gov/Press-Room/News-Highlights/Article/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/ and https://www.ncsc.gov.uk/news/ncsc-advises-urgent-action-on-migration-to-post-quantum-cryptography .
