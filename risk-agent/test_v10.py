@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 import bridge
 import service
 from ai import model
-from ai.claim_policy import qualifies
+from ai.claim_policy import qualifies_v10 as qualifies
 from replay_v10 import replay, scripted
 from test_v8 import example, EMAIL
 
@@ -214,7 +214,7 @@ class ClaimsV10(unittest.TestCase):
                 return StringIO(json.dumps(dict(payload, model=model.MODEL)))
             with patch.dict(os.environ, RISK_API=api, RISK_AGENT_API_KEY="fixture"), \
                     patch("ai.model.urlopen", side_effect=provider), model.count_requests() as calls:
-                report, _ = bridge.assess(job)
+                report, _ = bridge.assess(job, policy="v10")
             self.assertEqual(report["status"], "partial")
             self.assertEqual(calls, {"inventory_risks": 1, "verify_risks": 1})
             for body in bodies:
@@ -302,13 +302,13 @@ class ClaimsV10(unittest.TestCase):
         self.run_case(job, script([item("passwords", "passwords")],
                                   [vote(1, ref("passwords"))]), "unclear")
 
-    def test_new_cases_use_real_default_and_expected_gate(self):
+    def test_new_cases_use_archived_v10_and_expected_gate(self):
         for name, status in [("one-of-two", "partial"), ("one-of-three", "unclear"),
                              ("excluded", "unclear"), ("retraction", "unclear"),
                              ("subscribers", "verified")]:
             fixture = Path(__file__).parent / "fixtures" / "v10" / (name + ".json")
             data = json.loads(fixture.read_text(encoding="utf-8"))
             with scripted(data["responses"]):
-                report, reason = bridge.assess(data["job"])
+                report, reason = bridge.assess(data["job"], policy="v10")
             self.assertEqual(report["status"], status, (name, reason))
             bridge.REPORT2.validate(report)

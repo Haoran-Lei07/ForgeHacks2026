@@ -1,4 +1,4 @@
-"""Project V10 votes onto the existing public report and scoring contracts."""
+"""Project votes onto the existing public report and scoring contracts."""
 from collections import defaultdict
 import re
 
@@ -8,12 +8,19 @@ from .claim_review import FORMS, POPULATIONS, reference, verify
 from .citations import candidates
 from .decisions import direct_statement
 from .grounding import context_only
+from .guidance import GUIDES
+from .notice_safety import contradicted, supports_field
 from .notice_review import trusted_notice
 from .personalization import PRIORITY, recommend
 from .sources import index_text
 
 
 def qualifies(verified, unverified):
+    """V12. Unresolved findings affect scope only."""
+    return verified > 0
+
+
+def qualifies_v10(verified, unverified):
     """Strict boundary with no rounding, even for small inventories."""
     return verified > 0 and 100 * unverified < 55 * (verified + unverified)
 
@@ -35,7 +42,7 @@ def origin_ok(job):
             and all(e["origin_id"].strip() for e in rows))
 
 
-def facts_for(job, item, refs, passages):
+def facts_for(job, item, refs, passages, *, v12=False):
     """A bad alternative never destroys an independently valid citation."""
     facts = {}
     for ref in refs:
@@ -44,6 +51,9 @@ def facts_for(job, item, refs, passages):
             continue
         field = item.field
         term = ref["term"]
+        if v12 and (not supports_field(p, term, item.population)
+                    or contradicted(passages.values(), term)):
+            continue
         if not re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", p.quote):
             continue
         # Reject direct contradictions and obvious substitutions. New vocabulary
@@ -136,8 +146,15 @@ def actions_for(view, retained):
     return sorted(guide["actions"], key=order)
 
 
-def project(job, retained, view, partial):
-    actions = actions_for(view, retained)
+def project(job, retained, view, partial, *, organization_only=False):
+    if organization_only:
+        title, steps, done, remaining = GUIDES["verify_scope"]
+        actions = [dict(id="verify_scope", title=title, steps=steps, done_when=done,
+                        remaining_risk=remaining, priority="monitor",
+                        action="Check the official notice for updates on the scope of the incident.",
+                        reason="Only organizational impact has been established.")]
+    else:
+        actions = actions_for(view, retained)
     if not actions:
         return None
     claims, citations = [], []
@@ -158,6 +175,8 @@ def project(job, retained, view, partial):
             for a in actions]
     notes = (["Only the listed findings were verified. The rating and actions cover these findings only. "
               "Omitted data types should not be assumed exposed or safe."] if partial else [])
+    if organization_only:
+        notes.append("Severity reflects risk to the organization only. Personal impact is unknown.")
     if len(job["evidence"]) > 1:
         notes.append("Every listed finding has a citation from each supplied source.")
     title = ("Partially verified service notice" if partial else
@@ -167,8 +186,8 @@ def project(job, retained, view, partial):
                 notification_title=title, review_reason=None)
 
 
-def evaluate(job, diagnostics, allow_partial):
-    result = verify(job, diagnostics)
+def evaluate(job, diagnostics, allow_partial, *, v12=False):
+    result = verify(job, diagnostics, v12=v12)
     if result is None:
         code = "scope_excluded" if diagnostics["context"] == "wrong_product" else "context_review"
         return None, code
@@ -191,7 +210,9 @@ def evaluate(job, diagnostics, allow_partial):
                 detail["result"] = "excluded"
                 continue
         if verdict in ("supported", "scraped"):
-            facts = facts_for(job, item, refs, passages)
+            direct = not v12 or (vote["basis"] == "direct" and vote["reason"] not in
+                                 ("contradiction", "metadata_only", "denial", "ambiguous", "advice"))
+            facts = facts_for(job, item, refs, passages, v12=v12) if direct else []
             if facts and item.field in risk.FIELDS and item.field not in risk.HOLD:
                 # Different population labels on identical references cannot
                 # multiply support. Count repeated anchors only once.
@@ -205,12 +226,16 @@ def evaluate(job, diagnostics, allow_partial):
                 verified[i] = item, facts, vote
                 detail.update(result="verified", spans=[[f["start"], f["end"]] for f in facts])
                 continue
-            detail["reason"] = "unscored" if facts else "invalid_citation"
+            if direct:
+                detail["reason"] = "unscored" if facts else "invalid_citation"
+            else:
+                detail["basis"] = vote["basis"]
         detail["result"] = "unverified"
         unknown.add(i)
     diagnostics.update(claims=trace, verified=len(verified), unverified=len(unknown),
                        excluded=len(excluded), denominator=len(verified)+len(unknown))
-    if not qualifies(len(verified), len(unknown)):
+    gate = qualifies if v12 else qualifies_v10
+    if not gate(len(verified), len(unknown)):
         diagnostics["detail"] = "threshold" if verified else "no_verified_risk"
         return None, "field_review"
     # Keep the entire denominator above. The V2 transport can carry 12 claims.
@@ -236,13 +261,17 @@ def evaluate(job, diagnostics, allow_partial):
             chosen.append(fact)
         retained[i] = item, chosen, vote
     partial = bool(unknown or excluded or len(verified) > 12)
-    if partial and not allow_partial:
-        return None, "field_review"
     view = score(job, retained, links, passages)
     level = view["current"]["individual"]["level"]
+    organization_only = v12 and not level
+    if organization_only:
+        level = view["current"]["organization"]["level"]
+        partial = True
+    if partial and not allow_partial:
+        return None, "field_review"
     if not level:
         return None, "individual_impact_unknown"
-    output = project(job, retained, view, partial)
+    output = project(job, retained, view, partial, organization_only=organization_only)
     if not output:
         return None, "guidance_review"
     diagnostics["published_ids"] = list(retained)

@@ -29,7 +29,7 @@ class NoticeTests(unittest.TestCase):
 
     def run_job(self, calls, status):
         with patch("ai.model.choose_action", side_effect=calls) as provider:
-            report, reason = assess(self.job)
+            report, reason = assess(self.job, policy='v9')
             self.assertEqual(provider.call_count, len(calls))
         REPORT.validate(report)
         self.assertEqual(report["status"], status, reason)

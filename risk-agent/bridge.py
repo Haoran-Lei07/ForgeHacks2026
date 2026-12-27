@@ -11,6 +11,8 @@ from ai.agent import analyze_incident
 from ai.context import excludes_mobile, password_form, public_statement, scope_excluded
 from ai.publication import evaluate
 from ai import claim_policy
+from ai.notice_safety import UnsafeNotice, event_issue
+from shared.notice_guard import unsafe
 from ai.personalization import recommend
 
 ROOT = Path(__file__).parent / 'v1'
@@ -185,16 +187,25 @@ def project(job, result, *, reviewer=None, diagnostics=None, allow_partial=False
     return proposal, 'partial' if proposal["status"] == "partial" else 'supported'
 
 
-def assess(job, *, diagnostics=None, allow_partial=True, policy="v10"):
-    if policy not in ("v9", "v10"):
+def rejected(job, diagnostics):
+    diagnostics["context"] = "unsafe_instruction"
+    return dict(hold(job, "context_review"), status="rejected",
+                notification_title="Service notice blocked"), "unsafe_instruction"
+
+
+def assess(job, *, diagnostics=None, allow_partial=True, policy="v12"):
+    if policy not in ("v9", "v10", "v12"):
         raise ValueError("Unknown policy")
     if diagnostics is None:
         diagnostics = {}
     inc = inputs(job)
     rich = job["schema_version"] == "2.0"
-    v10 = rich and policy == "v10"
+    if policy == "v12" and unsafe(job):
+        return rejected(job, diagnostics)
+    v12 = rich and policy == "v12"
+    claims_policy = rich and policy in ("v10", "v12")
     stops = []
-    if v10 and not claim_policy.origin_ok(job):
+    if claims_policy and not claim_policy.origin_ok(job):
         stops.append("unverified_origin")
     if rich and len(job["evidence"]) > 1:
         origins = {e["origin_id"].casefold() for e in job["evidence"]}
@@ -206,20 +217,27 @@ def assess(job, *, diagnostics=None, allow_partial=True, policy="v10"):
     if any(e.get('original_length', 1501 if len(e['excerpt']) >= 1500 else len(e['excerpt'])) != len(e['excerpt'])
            for e in job['evidence']):
         stops.append("possible_truncation")
-    exclusion = claim_policy.explicit_exclusion if v10 else scope_excluded
-    if exclusion(job):
+    if v12 and (issue := event_issue(job)):
+        stops.append(issue)
+    exclusion = claim_policy.explicit_exclusion if claims_policy else scope_excluded
+    if "scope_excluded" not in stops and exclusion(job):
         stops.append("scope_excluded")
     if stops:
         if rich and diagnostics is not None:
             diagnostics.update(blockers=[{"reason": s, "detail": "preflight"} for s in stops],
                                extraction="skipped", context_check="skipped")
         return hold(job, stops[0]), stops[0]
-    if v10:
-        accepted, reason = claim_policy.evaluate(job, diagnostics, allow_partial)
+    if claims_policy:
+        try:
+            accepted, reason = claim_policy.evaluate(job, diagnostics, allow_partial, v12=v12)
+        except UnsafeNotice:
+            return rejected(job, diagnostics)
         if accepted is None:
             return hold(job, reason), reason
         payload, level = accepted
         proposal = dict(hold(job), severity=LEVEL[level], **payload)
+        if v12 and unsafe(proposal):
+            return rejected(job, diagnostics)
         if not REPORT2.is_valid(proposal):
             return hold(job, "wire_review"), "wire_review"
         return proposal, reason

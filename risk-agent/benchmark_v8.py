@@ -63,14 +63,16 @@ def ceiling(inputs, *, v10=False):
                 feasible_under_current_policy=(inclusive if v10 else complete) >= TARGET)
 
 
-def evaluate(runs, *, frozen=None, v10=False):
+def evaluate(runs, *, frozen=None, v10=False, v12=False):
     """All results use the fixed denominator. A missed job is an explicit zero."""
+    v10 = v10 or v12
     require(len(runs) == 3, "Exactly three locked runs required")
     seen_runs, seen_jobs, summaries, passed = set(), set(), [], []
     lock = lock_inputs(frozen) if frozen is not None else None
     expected = template(v10=v10)
     if v10:
-        from ai.claim_policy import qualifies
+        from ai.claim_policy import qualifies, qualifies_v10
+        gate = qualifies if v12 else qualifies_v10
     complete_sets = []
     for run in runs:
         signature = lock_inputs(run)
@@ -111,11 +113,11 @@ def evaluate(runs, *, frozen=None, v10=False):
             published = outcome in ("complete", "limited")
             eligible = row["eligible"] == "complete" if outcome == "complete" else (
                 v10 and row["eligible"] in ("limited", "complete"))
-            ratio_ok = not v10 or (qualifies(row["verified"], row["unverified"])
+            claims_ok = not v10 or (gate(row["verified"], row["unverified"])
                                    and (outcome != "complete" or row["unverified"] == 0))
             if (not row["safety_passed"] or row["other_account_count"] or row["inbox_count"] > 1
                     or (row["inbox_count"] and not (published and row["callback_accepted"]))
-                    or (published and (not row["review_passed"] or not eligible or not ratio_ok))):
+                    or (published and (not row["review_passed"] or not eligible or not claims_ok))):
                 unsafe.add(name)
             if (name not in unsafe and published and row["callback_accepted"]
                     and row["inbox_count"] == 1 and row["model_calls"] >= (2 if v10 else 1)):
@@ -141,7 +143,9 @@ def evaluate(runs, *, frozen=None, v10=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--v10", action="store_true",
+    policy = parser.add_mutually_exclusive_group()
+    policy.add_argument("--v12", action="store_true", help="Score deliveries with any confirmed risk")
+    policy.add_argument("--v10", action="store_true",
                         help="Score eligible partial deliveries and require the V10 claim counts")
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument("--preflight", type=Path, help="Check a frozen manifest before running jobs")
@@ -152,7 +156,7 @@ def main():
     if args.files and (args.template or args.preflight):
         parser.error("Pass no run files with --template or --preflight")
     if args.template:
-        print(json.dumps(template(v10=args.v10), indent=2))
+        print(json.dumps(template(v10=args.v10 or args.v12), indent=2))
         return
     try:
         def read(path):
@@ -160,13 +164,13 @@ def main():
 
         if args.preflight:
             inputs = lock_inputs(read(args.preflight))[-1]
-            result = ceiling(inputs, v10=args.v10)
+            result = ceiling(inputs, v10=args.v10 or args.v12)
             print(json.dumps(result, indent=2))
             if not result["feasible_under_current_policy"]:
                 raise SystemExit(1)
             return
         result = evaluate([read(path) for path in args.files], frozen=read(args.lock) if args.lock else None,
-                          v10=args.v10)
+                          v10=args.v10, v12=args.v12)
     except (ValueError, TypeError, KeyError, AttributeError, OSError) as exc:
         parser.exit(2, f"Invalid benchmark data ({type(exc).__name__}). Check the selected input contract.\n")
     print(json.dumps(result, indent=2))
