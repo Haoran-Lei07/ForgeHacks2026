@@ -26,6 +26,8 @@ Target: about 3:00. English voiceover; timings are provisional. The last 90 seco
 
 **Visuals:** Use the existing V13 recordings in chronological order: Sites → paste the full Orbit Desk URL → saved domain → monitoring timeline and exact match → Alerts → expand recommendations and evidence → acknowledge in dashboard → show acknowledged state in installed extension. Keep the fictional/simulated disclosure visible. Use focused crops only where text needs help.
 
+Provisional shot timing: 1:30–1:47 add site; 1:47–2:03 timeline and match; 2:03–2:34 alert, evidence and actions; 2:34–2:48 acknowledgement; 2:48–3:00 extension state and closing line.
+
 **Voiceover:**
 
 > I use Orbit Desk for class work, so I add it to my watchlist. I paste a full link, but SiteWatch extracts just orbitdesk.example. That is the domain I approve for monitoring.
