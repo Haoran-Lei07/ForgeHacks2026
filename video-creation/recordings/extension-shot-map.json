@@ -1,0 +1,17 @@
+{
+  "events": [
+    {
+      "name": "14-installed-extension",
+      "seconds": 1.152
+    },
+    {
+      "name": "15-extension-sites",
+      "seconds": 9.34
+    },
+    {
+      "name": "16-extension-acknowledged",
+      "seconds": 16.187
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,250 @@
+[
+  {
+    "beat": 1,
+    "source": "web",
+    "source_in": 54,
+    "duration": 17.5,
+    "reason": "Orbit Desk alert opening",
+    "output_in": 0.0,
+    "output_out": 17.5,
+    "part": "part-01.mp4"
+  },
+  {
+    "beat": 2,
+    "source": "web",
+    "source_in": 8,
+    "duration": 15.5,
+    "reason": "Sites and add domain",
+    "output_in": 17.5,
+    "output_out": 33.0,
+    "part": "part-02.mp4"
+  },
+  {
+    "beat": 3,
+    "source": "web",
+    "source_in": 29.5,
+    "duration": 14,
+    "reason": "Monitoring and exact domain decision",
+    "output_in": 33.0,
+    "output_out": 47.0,
+    "part": "part-03.mp4"
+  },
+  {
+    "beat": 4,
+    "source": "web",
+    "source_in": 65,
+    "duration": 14,
+    "focus": true,
+    "reason": "Focused alert and fictional source evidence",
+    "output_in": 47.0,
+    "output_out": 61.0,
+    "part": "part-04.mp4"
+  },
+  {
+    "beat": 5,
+    "source": "web",
+    "source_in": 71,
+    "duration": 10,
+    "reason": "Recovery recommendations and personal exposure status",
+    "output_in": 61.0,
+    "output_out": 71.0,
+    "part": "part-05.mp4"
+  },
+  {
+    "beat": 5,
+    "source": "card:05-action",
+    "duration": 4,
+    "reason": "First step visual reminder",
+    "output_in": 71.0,
+    "output_out": 75.0,
+    "part": "part-06.mp4"
+  },
+  {
+    "beat": 6,
+    "source": "web",
+    "source_in": 36,
+    "duration": 5,
+    "reason": "Real monitoring decision",
+    "output_in": 75.0,
+    "output_out": 80.0,
+    "part": "part-07.mp4"
+  },
+  {
+    "beat": 6,
+    "source": "card:07-system-a",
+    "duration": 3,
+    "reason": "System diagram: device",
+    "output_in": 80.0,
+    "output_out": 83.0,
+    "part": "part-08.mp4"
+  },
+  {
+    "beat": 6,
+    "source": "card:07-system-b",
+    "duration": 3,
+    "reason": "System diagram: matching",
+    "output_in": 83.0,
+    "output_out": 86.0,
+    "part": "part-09.mp4"
+  },
+  {
+    "beat": 6,
+    "source": "card:07-system",
+    "duration": 5,
+    "reason": "System diagram: inbox",
+    "output_in": 86.0,
+    "output_out": 91.0,
+    "part": "part-10.mp4"
+  },
+  {
+    "beat": 7,
+    "source": "web",
+    "source_in": 71,
+    "duration": 4,
+    "focus": true,
+    "reason": "Real evidence passage",
+    "output_in": 91.0,
+    "output_out": 95.0,
+    "part": "part-11.mp4"
+  },
+  {
+    "beat": 7,
+    "source": "card:08-risk-a",
+    "duration": 4,
+    "reason": "Risk Agent: inventory",
+    "output_in": 95.0,
+    "output_out": 99.0,
+    "part": "part-12.mp4"
+  },
+  {
+    "beat": 7,
+    "source": "card:08-risk-b",
+    "duration": 4,
+    "reason": "Risk Agent: verification",
+    "output_in": 99.0,
+    "output_out": 103.0,
+    "part": "part-13.mp4"
+  },
+  {
+    "beat": 7,
+    "source": "card:08-risk",
+    "duration": 4,
+    "reason": "Risk Agent: code checks",
+    "output_in": 103.0,
+    "output_out": 107.0,
+    "part": "part-14.mp4"
+  },
+  {
+    "beat": 8,
+    "source": "card:09-mixed-a",
+    "duration": 3,
+    "reason": "Mixed case: supported sentence",
+    "output_in": 107.0,
+    "output_out": 110.0,
+    "part": "part-15.mp4"
+  },
+  {
+    "beat": 8,
+    "source": "card:09-mixed-b",
+    "duration": 4,
+    "reason": "Mixed case: uncertain sentence",
+    "output_in": 110.0,
+    "output_out": 114.0,
+    "part": "part-16.mp4"
+  },
+  {
+    "beat": 8,
+    "source": "card:09-mixed",
+    "duration": 6,
+    "reason": "Mixed case: result",
+    "output_in": 114.0,
+    "output_out": 120.0,
+    "part": "part-17.mp4"
+  },
+  {
+    "beat": 9,
+    "source": "card:10-reject-a",
+    "duration": 5,
+    "reason": "Embedded instruction test",
+    "output_in": 120.0,
+    "output_out": 125.0,
+    "part": "part-18.mp4"
+  },
+  {
+    "beat": 9,
+    "source": "card:10-reject",
+    "duration": 7,
+    "reason": "Rejected outcome",
+    "output_in": 125.0,
+    "output_out": 132.0,
+    "part": "part-19.mp4"
+  },
+  {
+    "beat": 10,
+    "source": "web",
+    "source_in": 45,
+    "duration": 5,
+    "reason": "V13 stored evaluation before acknowledgement",
+    "output_in": 132.0,
+    "output_out": 137.0,
+    "part": "part-20.mp4"
+  },
+  {
+    "beat": 10,
+    "source": "card:10-matching-a",
+    "duration": 2,
+    "reason": "Exact match result",
+    "output_in": 137.0,
+    "output_out": 139.0,
+    "part": "part-21.mp4"
+  },
+  {
+    "beat": 10,
+    "source": "card:10-matching",
+    "duration": 3,
+    "reason": "Verified alias result",
+    "output_in": 139.0,
+    "output_out": 142.0,
+    "part": "part-22.mp4"
+  },
+  {
+    "beat": 11,
+    "source": "web",
+    "source_in": 72,
+    "duration": 3,
+    "focus": true,
+    "reason": "Revisit evidence and first step",
+    "output_in": 142.0,
+    "output_out": 145.0,
+    "part": "part-23.mp4"
+  },
+  {
+    "beat": 11,
+    "source": "web",
+    "source_in": 81,
+    "duration": 7,
+    "reason": "Acknowledge Orbit Desk in dashboard",
+    "output_in": 145.0,
+    "output_out": 152.0,
+    "part": "part-24.mp4"
+  },
+  {
+    "beat": 11,
+    "source": "extension",
+    "source_in": 16,
+    "duration": 3,
+    "reason": "Same acknowledged alert in installed extension",
+    "output_in": 152.0,
+    "output_out": 155.0,
+    "part": "part-25.mp4"
+  },
+  {
+    "beat": 12,
+    "source": "card:11-end",
+    "duration": 5,
+    "reason": "Team credits",
+    "output_in": 155.0,
+    "output_out": 160.0,
+    "part": "part-26.mp4"
+  }
+]

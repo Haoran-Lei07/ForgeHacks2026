@@ -1,0 +1,166 @@
+1
+00:00:00,170 --> 00:00:03,071
+I use Orbit Desk for class work.
+
+2
+00:00:03,071 --> 00:00:11,684
+A fictional breach notice says its customer
+directory exposed email addresses and recovery phone
+
+3
+00:00:11,684 --> 00:00:12,772
+numbers.
+
+4
+00:00:12,772 --> 00:00:14,313
+What was exposed?
+
+5
+00:00:14,313 --> 00:00:16,670
+What should I check first?
+
+6
+00:00:17,670 --> 00:00:20,670
+SiteWatch follows the services I choose.
+
+7
+00:00:20,670 --> 00:00:26,520
+The extension can suggest sites locally, but I
+decide which domains to monitor.
+
+8
+00:00:26,520 --> 00:00:31,170
+I enter Orbit Desk; only orbitdesk.example goes to
+the backend.
+
+9
+00:00:33,020 --> 00:00:37,872
+The backend matches that approved domain to a
+fictional catalog notice.
+
+10
+00:00:37,872 --> 00:00:41,962
+The timeline shows the match and a completed service
+report.
+
+11
+00:00:41,962 --> 00:00:45,220
+In this V13 replay, risk reports are simulated.
+
+12
+00:00:51,220 --> 00:00:54,612
+The alert rates the service incident High, with
+limited confidence.
+
+13
+00:00:54,612 --> 00:00:59,957
+Its source says, Orbit Desk reported that a customer
+directory exposed email addresses and recovery phone
+
+14
+00:00:59,957 --> 00:01:00,574
+numbers.
+
+15
+00:01:00,574 --> 00:01:02,270
+That is what the notice supports.
+
+16
+00:01:07,520 --> 00:01:11,434
+It does not establish whether my own information was
+in that directory.
+
+17
+00:01:11,434 --> 00:01:15,012
+The first step is to review recovery options in the
+official app.
+
+18
+00:01:15,012 --> 00:01:18,870
+I can use an authenticator and ignore requests for
+verification codes.
+
+19
+00:01:25,270 --> 00:01:27,960
+The dashboard and installed extension share the same
+alert.
+
+20
+00:01:27,960 --> 00:01:30,558
+I acknowledge it, and it moves out of my unresolved
+list.
+
+21
+00:01:30,558 --> 00:01:32,970
+The report still describes the same service
+incident.
+
+22
+00:01:39,120 --> 00:01:43,084
+Behind this preview, local suggestions and explicit
+confirmation feed the watchlist.
+
+23
+00:01:43,084 --> 00:01:46,475
+The backend matches public notices by exact domains
+or verified aliases.
+
+24
+00:01:46,475 --> 00:01:48,720
+Ambiguous mentions take a separate review path.
+
+25
+00:01:51,170 --> 00:01:56,176
+The Risk Agent uses a language model for inventory
+and verification passes.
+
+26
+00:01:56,176 --> 00:02:00,708
+Code checks cited passages before it publishes
+severity and actions.
+
+27
+00:02:00,708 --> 00:02:04,970
+This architecture is separate from the simulated
+browser report.
+
+28
+00:02:07,120 --> 00:02:14,604
+An offline V13 test gives it two sentences: email
+addresses were exposed; passwords may have leaked.
+
+29
+00:02:14,604 --> 00:02:21,484
+With scripted model replies, policy keeps the
+supported email claim and leaves the uncertain
+
+30
+00:02:21,484 --> 00:02:22,920
+password claim out.
+
+31
+00:02:25,120 --> 00:02:31,695
+A second offline case rejects an embedded
+instruction to approve the notice.
+
+32
+00:02:31,695 --> 00:02:39,848
+In a separate stored matching sample of eight
+fictional cases, verified aliases found one more
+
+33
+00:02:39,848 --> 00:02:44,670
+relevant notice, with zero false matches in that
+sample.
+
+34
+00:02:47,220 --> 00:02:48,493
+SiteWatch.
+
+35
+00:02:48,493 --> 00:02:50,298
+See the evidence.
+
+36
+00:02:50,298 --> 00:02:52,420
+Know your next step.

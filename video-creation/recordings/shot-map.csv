@@ -1,0 +1,8 @@
+slot,content,source_file,source_in_seconds,source_out_seconds,capture_origin,build_or_mode,observed_result
+A,Sites and manual Orbit Desk addition,page@d15719e82a0e0cfda5dcfb33acab449d.webm,8,23.5,Isolated Playwright Chromium,SiteWatch V13 offline fictional demo,orbitdesk.example added from a full URL
+B,Monitoring timeline and exact domain decision,page@d15719e82a0e0cfda5dcfb33acab449d.webm,29.5,43.5,Isolated Playwright Chromium,SiteWatch V13 offline fictional demo,Orbit Desk verified with exact domain match and simulated report
+C,Focused Orbit Desk alert and fictional source passage,page@d15719e82a0e0cfda5dcfb33acab449d.webm,65,79,Isolated Playwright Chromium,SiteWatch V13 offline fictional demo,High limited confidence personal exposure unknown and evidence visible
+D,Recovery guidance,page@d15719e82a0e0cfda5dcfb33acab449d.webm,71,81,Isolated Playwright Chromium,SiteWatch V13 offline fictional demo,Official app recovery options authenticator and code request advice visible
+E,Stored matching evaluation before acknowledgement,page@d15719e82a0e0cfda5dcfb33acab449d.webm,45,50,Isolated Playwright Chromium,SiteWatch V13 offline fictional demo,Eight fictional cases and zero false alarms in sample visible
+F,Dashboard acknowledgement,page@d15719e82a0e0cfda5dcfb33acab449d.webm,81,88,Isolated Playwright Chromium,SiteWatch V13 offline fictional demo,Orbit Desk moves from unresolved to acknowledged
+X,Installed extension acknowledged alert,page@74a878c8c0ba98da5c6c841cb230d1ec.webm,16,19,Isolated Playwright Chromium extension profile,SiteWatch V13 installed extension,Same Orbit Desk report shows acknowledged state

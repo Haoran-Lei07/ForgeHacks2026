@@ -1,0 +1,86 @@
+[
+  {
+    "beat": 1,
+    "start": 0,
+    "end": 17.5,
+    "scene": "Orbit Desk alert opening",
+    "text": "I use Orbit Desk for class work. A fictional breach notice says its customer directory exposed email addresses and recovery phone numbers. What was exposed? What should I check first?"
+  },
+  {
+    "beat": 2,
+    "start": 17.5,
+    "end": 33.0,
+    "scene": "Manual watchlist approval",
+    "text": "SiteWatch follows only the domains I choose. I add Orbit Desk through the site list. The full link becomes orbitdesk.example before it reaches the backend."
+  },
+  {
+    "beat": 3,
+    "start": 33.0,
+    "end": 47.0,
+    "scene": "Monitoring timeline",
+    "text": "The backend matches that approved domain to a fictional catalog notice. The timeline shows the match and a completed service report. In this V13 replay, risk reports are simulated."
+  },
+  {
+    "beat": 4,
+    "start": 47.0,
+    "end": 61.0,
+    "scene": "Alert and source evidence",
+    "text": "The alert rates the service incident High, with limited confidence. Its source says, Orbit Desk reported that a customer directory exposed email addresses and recovery phone numbers. That is what the notice supports."
+  },
+  {
+    "beat": 5,
+    "start": 61.0,
+    "end": 75.0,
+    "scene": "Practical action",
+    "text": "It does not establish whether my own information was in that directory. The first step is to review recovery options in the official app. I can use an authenticator and ignore requests for verification codes."
+  },
+  {
+    "beat": 6,
+    "start": 75.0,
+    "end": 91.0,
+    "scene": "Integrated system diagram",
+    "text": "Behind this preview, local suggestions and explicit confirmation feed the watchlist. The backend matches public notices by exact domains or verified aliases. Ambiguous mentions take a separate review path."
+  },
+  {
+    "beat": 7,
+    "start": 91.0,
+    "end": 107.0,
+    "scene": "Risk Agent architecture diagram",
+    "text": "The Risk Agent uses a language model for inventory and verification passes. Code checks cited passages before it publishes severity and actions. This architecture is separate from the simulated browser report."
+  },
+  {
+    "beat": 8,
+    "start": 107.0,
+    "end": 120.0,
+    "scene": "Offline policy mixed case",
+    "text": "An offline V13 test gives it two sentences: email addresses were exposed; passwords may have leaked. With scripted model replies, policy keeps the supported email claim and leaves the uncertain password claim out."
+  },
+  {
+    "beat": 9,
+    "start": 120.0,
+    "end": 132.0,
+    "scene": "Offline instruction rejection",
+    "text": "Another offline case embeds an instruction to approve the notice. The safety check rejects it, with no claims or actions. These tests use scripted replies."
+  },
+  {
+    "beat": 10,
+    "start": 132.0,
+    "end": 142.0,
+    "scene": "Stored matching sample",
+    "text": "In eight fictional cases, verified aliases found one more relevant notice than exact matching alone, with zero false matches in that sample."
+  },
+  {
+    "beat": 11,
+    "start": 142.0,
+    "end": 155.0,
+    "scene": "Answer and acknowledgement",
+    "text": "The notice supports exposed email addresses and recovery phone numbers; my own exposure remains unknown. First, I'll review recovery options in the official app. Then I can acknowledge the alert."
+  },
+  {
+    "beat": 12,
+    "start": 155.0,
+    "end": 160.0,
+    "scene": "Team end card",
+    "text": "SiteWatch. Know your next step."
+  }
+]

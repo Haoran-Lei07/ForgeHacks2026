@@ -1,0 +1,156 @@
+[
+  {
+    "beat": 1,
+    "source": "web",
+    "source_in": 54,
+    "duration": 17.5,
+    "reason": "Orbit Desk alert opening",
+    "output_in": 0.0,
+    "output_out": 17.5,
+    "part": "part-01.mp4"
+  },
+  {
+    "beat": 2,
+    "source": "web",
+    "source_in": 8,
+    "duration": 15.5,
+    "reason": "Sites and add domain",
+    "output_in": 17.5,
+    "output_out": 33.0,
+    "part": "part-02.mp4"
+  },
+  {
+    "beat": 3,
+    "source": "web",
+    "source_in": 29.5,
+    "duration": 14,
+    "reason": "Monitoring and exact domain decision",
+    "output_in": 33.0,
+    "output_out": 47.0,
+    "part": "part-03.mp4"
+  },
+  {
+    "beat": 4,
+    "source": "web",
+    "source_in": 62,
+    "duration": 17,
+    "reason": "Alert and fictional source evidence",
+    "output_in": 47.0,
+    "output_out": 64.0,
+    "part": "part-04.mp4"
+  },
+  {
+    "beat": 5,
+    "source": "web",
+    "source_in": 64,
+    "duration": 17,
+    "reason": "Recovery recommendations and evidence",
+    "output_in": 64.0,
+    "output_out": 81.0,
+    "part": "part-05.mp4"
+  },
+  {
+    "beat": 6,
+    "source": "web",
+    "source_in": 81,
+    "duration": 7,
+    "reason": "Acknowledge Orbit Desk in dashboard",
+    "output_in": 81.0,
+    "output_out": 88.0,
+    "part": "part-06.mp4"
+  },
+  {
+    "beat": 6,
+    "source": "extension",
+    "source_in": 16,
+    "duration": 7,
+    "reason": "Same acknowledged alert in installed extension",
+    "output_in": 88.0,
+    "output_out": 95.0,
+    "part": "part-07.mp4"
+  },
+  {
+    "beat": 7,
+    "source": "web",
+    "source_in": 36,
+    "duration": 6,
+    "reason": "Real monitoring decision",
+    "output_in": 95.0,
+    "output_out": 101.0,
+    "part": "part-08.mp4"
+  },
+  {
+    "beat": 7,
+    "source": "card:07-system",
+    "duration": 10,
+    "reason": "Labeled V13 architecture",
+    "output_in": 101.0,
+    "output_out": 111.0,
+    "part": "part-09.mp4"
+  },
+  {
+    "beat": 8,
+    "source": "web",
+    "source_in": 71,
+    "duration": 5,
+    "reason": "Real evidence passage",
+    "output_in": 111.0,
+    "output_out": 116.0,
+    "part": "part-10.mp4"
+  },
+  {
+    "beat": 8,
+    "source": "card:08-risk",
+    "duration": 11,
+    "reason": "Labeled agent architecture",
+    "output_in": 116.0,
+    "output_out": 127.0,
+    "part": "part-11.mp4"
+  },
+  {
+    "beat": 9,
+    "source": "card:09-mixed",
+    "duration": 18,
+    "reason": "V13 offline mixed case",
+    "output_in": 127.0,
+    "output_out": 145.0,
+    "part": "part-12.mp4"
+  },
+  {
+    "beat": 10,
+    "source": "card:10-reject",
+    "duration": 10,
+    "reason": "V13 offline safety case",
+    "output_in": 145.0,
+    "output_out": 155.0,
+    "part": "part-13.mp4"
+  },
+  {
+    "beat": 10,
+    "source": "evaluation",
+    "source_in": 1,
+    "duration": 6,
+    "reason": "V13 stored evaluation after acknowledgement",
+    "output_in": 155.0,
+    "output_out": 161.0,
+    "part": "part-14.mp4"
+  },
+  {
+    "beat": 10,
+    "source": "card:10-matching",
+    "duration": 6,
+    "reason": "Stored matching result with sample size",
+    "output_in": 161.0,
+    "output_out": 167.0,
+    "part": "part-15.mp4"
+  },
+  {
+    "beat": 11,
+    "source": "card:11-end",
+    "duration": 7,
+    "reason": "Team credits",
+    "output_in": 167.0,
+    "output_out": 174.0,
+    "part": "part-16.mp4"
+  }
+]
