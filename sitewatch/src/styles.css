@@ -134,3 +134,10 @@
   .auth-page .btn.primary { color:#17213c; }
 }
 .dark .auth-page { background:radial-gradient(ellipse at 50% 0%,#212f52 0%,transparent 58%),var(--bg); }
+
+/* Isolated public demo controls. */
+.public-demo-guide{padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:20px;background:var(--surface)}
+.public-demo-guide h2{font-size:16px;margin-bottom:5px}
+.public-demo-guide p{color:var(--muted);font-size:13px;line-height:1.55;max-width:750px}
+.public-demo-actions{display:flex;flex-wrap:wrap;gap:8px;flex-shrink:0}
+@media(max-width:850px){.public-demo-guide{align-items:flex-start;flex-direction:column}.public-demo-actions{flex-shrink:1}}

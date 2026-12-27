@@ -3,10 +3,11 @@ import { AuthClient } from '@supabase/auth-js'
 import type { Identity } from '../types'
 
 export const accounts = import.meta.env.MODE === 'accounts'
+export const publicDemo = import.meta.env.MODE === 'public-demo'
 export const accountOrigin = import.meta.env.VITE_SITEWATCH_API_ORIGIN
 const project = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-export const cacheKey = accounts ? 'sitewatch-accounts:'+project+':'+accountOrigin : 'sitewatch-v1'
+export const cacheKey = publicDemo ? 'sitewatch-public-demo-v1' : accounts ? 'sitewatch-accounts:'+project+':'+accountOrigin : 'sitewatch-v1'
 let instance: InstanceType<typeof AuthClient> | undefined
 
 export function auth(){

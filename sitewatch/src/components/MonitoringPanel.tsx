@@ -90,7 +90,7 @@ export function MonitoringPanel({data,sites}:{data:Monitoring,sites:Site[]}){
     (filter==='Under review'&&['review','held','rejected'].includes(row.state))||
     (filter==='History'&&['withdrawn','superseded'].includes(row.state))||
     (filter==='Failures'&&row.state==='failed'))
-  const workerReady=data.scheduler==='running'
+  const workerReady=data.scheduler==='running'||data.scheduler==='fixture replay'
   const agentReady=['connected','mock'].includes(data.risk)
   return <section className="card panel monitoring-panel" id="monitoring-timeline" tabIndex={-1} aria-label="Monitoring timeline">
     <header className="panel-header monitoring-title">

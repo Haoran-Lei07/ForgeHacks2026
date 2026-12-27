@@ -5,7 +5,8 @@ import { isExcluded, normalizeDomain } from './domain'
 import { apiFor, blankSite, canonical, fetchSnapshot, friendlyError, newBackend, safeSnapshot, submitBatch } from './backend'
 import { ForgeError, type Origin } from './forgeClient'
 
-import {accounts,cacheKey} from './account'
+import {accounts,cacheKey,publicDemo} from './account'
+import { publicDemoState, replayDemo, demoTarget } from './publicDemo'
 const KEY=cacheKey
 export const isExtension = typeof chrome !== 'undefined' && !!chrome.runtime?.id && !!chrome.storage?.local
 const now=()=>new Date().toISOString()
@@ -18,8 +19,8 @@ else if(typeof window!=='undefined') window.addEventListener('storage',e=>{if(e.
 async function read():Promise<WatchState>{
   if(isExtension) return ((await chrome.storage.local.get(KEY))[KEY] as WatchState|undefined) ?? defaultState()
   const raw=localStorage.getItem(KEY)
-  if(raw){try{return JSON.parse(raw)}catch{/* Restore defaults on malformed preview data. */}}
-  return defaultState()
+  if(raw){try{const state=JSON.parse(raw) as WatchState; if(!publicDemo||(!state.backend&&state.demo&&state.onboarded))return state}catch{/* Restore defaults on malformed preview data. */}}
+  return publicDemo?publicDemoState():defaultState()
 }
 async function write(value:WatchState){
   if(isExtension) await chrome.storage.local.set({[KEY]:value})
@@ -52,7 +53,8 @@ const delay=(ms:number)=>new Promise(r=>setTimeout(r,ms))
 function validDomain(input:string, state:WatchState) {
   const normalized=normalizeDomain(input)
   if(!normalized) throw new Error('Enter a valid public domain, such as example.com.')
-  const domain=canonical(normalized,state.backend)
+  if(publicDemo&&!normalized.endsWith('.example'))throw new Error('Use a fictional .example domain in the public demo.')
+  const domain=publicDemo&&normalized==='app.notes.example'?demoTarget:canonical(normalized,state.backend)
   if(isExcluded(normalized,state.settings.excludedDomains)||isExcluded(domain,state.settings.excludedDomains))
     throw new Error('This domain is excluded. Remove it from exclusions first.')
   return domain
@@ -68,7 +70,7 @@ function removeLocal(state:WatchState, predicate:(site:Site)=>boolean):WatchStat
   const sites=state.sites.filter(s=>!predicate(s))
   const kept=new Set(sites.map(s=>s.domain))
   const backend=state.backend?{...state.backend,pendingBatch:undefined,monitoring:undefined}:undefined
-  return {...state,backend,sites,incidents:state.incidents.filter(i=>kept.has(i.site))}
+  return {...state,backend,sites,incidents:state.incidents.filter(i=>kept.has(i.site)),...(publicDemo&&!kept.has(demoTarget)?{demoMonitoring:undefined}:{})}
 }
 async function removeMatching(state:WatchState, match:(domain:string)=>boolean, all=false):Promise<WatchState> {
   if(!state.backend) return removeLocal(state,s=>match(s.domain))
@@ -95,7 +97,7 @@ export const siteWatch = {
   async getSites(){return (await this.getState()).sites},
   async getIncidents(){return (await this.getState()).incidents},
   async currentDomain(){
-    if(!isExtension)return 'northstar-shop.example'
+    if(!isExtension)return publicDemo?demoTarget:'northstar-shop.example'
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
     const domain=tab?.incognito ? null : normalizeDomain(tab?.url??'')
     return domain?canonical(domain,(await read()).backend):null
@@ -104,6 +106,7 @@ export const siteWatch = {
     return !isExtension || await chrome.permissions.request({permissions:['tabs']})
   },
   async connectBackend(user:Identity,keepTabsPermission=false){
+    if(publicDemo)throw new Error('Public demo: backend connections are disabled.')
     if(accounts?!user.startsWith('account:'):user!=='demo-a'&&user!=='demo-b')throw new Error('Choose a local demo identity.')
     return change(async s=>{
       if(s.backend?.user===user){
@@ -143,6 +146,7 @@ export const siteWatch = {
     return result
   },
   async loadDemo(){
+    if(publicDemo)return change(()=>publicDemoState())
     const current=await read()
     if(current.backend||(!current.demo&&current.sites.length))throw new Error('Disconnect and clear local records before opening fictional demo data.')
     if(isExtension) await chrome.permissions.remove({permissions:['tabs']}).catch(()=>false)
@@ -188,6 +192,17 @@ export const siteWatch = {
     })
   },
   async runCheck(domain?:string){
+    if(publicDemo){
+      const start=now()
+      const initial=await read()
+      if(domain&&domain!==demoTarget || !initial.sites.some(s=>s.domain===demoTarget))
+        throw new Error('Add notes.example and check it to replay the fictional notice. Other domains are not scanned.')
+      await change(s=>replayDemo(s,'queued',start,domain))
+      await delay(700)
+      await change(s=>replayDemo(s,'processing',start,domain))
+      await delay(900)
+      return change(s=>replayDemo(s,'completed',start,domain))
+    }
     if(typeof navigator!=='undefined'&&!navigator.onLine)throw new Error('You are offline. Reconnect and try again.')
     if((await read()).backend){
       const result=await this.refresh()
@@ -227,7 +242,7 @@ export const siteWatch = {
   async deleteAll(){
     await change(async s=>{
       if(s.backend)await removeMatching(s,()=>true,true)
-      return {...defaultState(),onboarded:true,backend:s.backend?newBackend(s.backend.user):undefined}
+      return {...defaultState(),onboarded:true,demo:publicDemo,backend:s.backend?newBackend(s.backend.user):undefined}
     })
     if(isExtension)await chrome.permissions.remove({permissions:['tabs']})
   },

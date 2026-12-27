@@ -2,6 +2,10 @@
 
 SiteWatch connects a Chrome extension, the monitoring backend and the risk assessment service. Local rules suggest services. Only confirmed domains go to the backend. A service notice never establishes personal exposure.
 
+## Shareable browser demo
+
+For judging without setup, login, or API charges, see [Public demo](sitewatch/PUBLIC_DEMO.md). This mode is an interactive fictional fixture replay, not a live AI scan. The other modes remain available for live and local integrated demonstrations.
+
 ## V11 · Local deployment with Supabase Auth
 
 See [Account setup](sitewatch/ACCOUNTS.md) for registration and sign-in on Windows.

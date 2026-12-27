@@ -7,9 +7,12 @@ export function bulletinUrl(id?:string|null):string|null{
   return 'https://haveibeenpwned.com/Breach/'+id
 }
 
-import { accounts, accountOrigin, bearer } from './account'
+import { accounts, accountOrigin, bearer, publicDemo } from './account'
 export const API_ORIGIN = accounts ? accountOrigin : 'http://127.0.0.1:8000'
-export const apiFor = (user: Identity) => createForgeClient(API_ORIGIN, () => bearer(user))
+export const apiFor = (user: Identity) => {
+  if(publicDemo) throw new Error('The public demo never connects to a backend.')
+  return createForgeClient(API_ORIGIN, () => bearer(user))
+}
 class ModeChanged extends Error {}
 export function friendlyError(error: unknown): string {
   if(error instanceof ModeChanged)return error.message

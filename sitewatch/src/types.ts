@@ -65,5 +65,6 @@ export interface WatchState {
   lastFullCheck: string | null
   onboarded: boolean
   demo: boolean
+  demoMonitoring?: Monitoring
   backend?: BackendState
 }

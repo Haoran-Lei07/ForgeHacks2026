@@ -1,3 +1,4 @@
+import { publicDemo } from '../services/account'
 import { useEffect,useState } from 'react'
 import { ArrowRight, Bell, ChevronRight, Globe2, Shield, ShieldOff, X } from 'lucide-react'
 import { Brand, CheckButton, ConfirmDialog, DemoNote, Feedback, IncidentMeta, relative, SiteIcon, StatePanel, StatusBadge, ThemeToggle, Toggle, useApp } from '../components/shared'
@@ -18,7 +19,7 @@ export default function Popup(){
    {state.onboarded&&<Feedback/>}
    {!state.onboarded?<StatePanel title="Keep an eye on your sites" description="Choose how SiteWatch stores domains before you start tracking." action={<button className="btn primary" onClick={()=>openPage('onboarding.html')}>Set up SiteWatch <ArrowRight size={16}/></button>}/>:
    <>
-   <div className="popup-heading"><h2>Current site</h2>{domain&&(!site||(state.backend&&!site.watchId))&&!excluded?<button className="text-link" disabled={busy} onClick={()=>run(()=>siteWatch.addSite(domain,site?'discovery':'manual'),'Monitoring requested.')}>{state.backend?'Confirm monitoring':'Track site'}</button>:<span className="subtle">This tab</span>}</div>
+   <div className="popup-heading"><h2>{publicDemo?'Sample site':'Current site'}</h2>{domain&&(!site||(state.backend&&!site.watchId))&&!excluded?<button className="text-link" disabled={busy} onClick={()=>run(()=>siteWatch.addSite(domain,site?'discovery':'manual'),'Monitoring requested.')}>{state.backend?'Confirm monitoring':'Track site'}</button>:<span className="subtle">{publicDemo?'Preview':'This tab'}</span>}</div>
    <section className="card current-card">
    {domainLoading?<StatePanel kind="loading" title="Identifying site…"/>:!domain?<div className="current-empty"><Globe2 size={24}/><div><strong>No website in this tab</strong><p>Open a regular webpage to check its domain.</p></div></div>:<>
     <div className="site-line"><SiteIcon site={site} domain={domain} size={38}/><div className="min-w-0"><strong className="domain-text">{domain}</strong><div className="subtle">{state.backend?'Last synced':'Last checked'} {relative(site?.lastChecked??null).toLowerCase()}</div></div></div>

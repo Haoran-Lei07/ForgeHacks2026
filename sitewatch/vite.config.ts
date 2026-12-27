@@ -30,7 +30,7 @@ export default defineConfig(({mode})=>{
   }],
   base: './',
   build: {
-    outDir: accounts?'dist-accounts':'dist',
+    outDir: mode==='public-demo'?'dist-public-demo':accounts?'dist-accounts':'dist',
     rollupOptions: {
       input: {
         index: resolve(__dirname, 'index.html'),

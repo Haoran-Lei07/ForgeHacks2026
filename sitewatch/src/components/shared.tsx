@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AlertCircle, AlertTriangle, ArrowUpRight, CheckCircle2, CircleHelp, Clock3, Globe2, LoaderCircle, Moon, PauseCircle, Shield, ShieldAlert, Sun, WifiOff, X } from 'lucide-react'
 import type { Incident, Severity, Site, Status, WatchState } from '../types'
-import { accounts } from '../services/account'
+import { accounts, publicDemo } from '../services/account'
 import { siteWatch } from '../services/siteWatch'
 
 export const statuses:Status[]=['At risk','Needs attention','No known issues','Monitoring','Not checked yet']
@@ -63,7 +63,7 @@ export function NoticeLink({to,label}:{to:string,label:string}){
      }
    }}>{label}</a></>
 }
-export function Feedback(){const {error,notice,offline,state,dismiss}=useApp();return <div className="feedback" aria-live="polite">{offline&&<div className="banner warning"><WifiOff size={17}/><span>Offline — stored data is available. Checks are unavailable.</span></div>}{state?.backend&&<BackendFeedback state={state}/>}
+export function Feedback(){const {error,notice,offline,state,dismiss}=useApp();return <div className="feedback" aria-live="polite">{offline&&<div className="banner warning"><WifiOff size={17}/><span>Offline — stored data is available. Checks are unavailable.</span></div>}{publicDemo&&<div className="banner muted"><Shield size={17}/><span>Interactive fictional demo. No live security checks, account access, or paid AI calls.</span></div>}{state?.backend&&<BackendFeedback state={state}/>}
  {state?.settings.paused&&<div className="banner muted"><PauseCircle size={17}/><span>Tracking paused. Existing sites are still available.<NoticeLink to="settings?section=tracking" label="Settings → Tracking"/></span></div>}{error&&<div className="banner warning" role="alert"><AlertCircle size={17}/><span>{error}</span><button className="icon-btn" aria-label="Dismiss error" onClick={dismiss}><X size={16}/></button></div>}{notice&&<div className="banner success" role="status"><CheckCircle2 size={17}/><span>{notice}</span><button className="icon-btn" aria-label="Dismiss message" onClick={dismiss}><X size={16}/></button></div>}</div>}
 function BackendFeedback({state}:{state:WatchState}){
  const backend=state.backend!
@@ -114,5 +114,5 @@ export function SourceLink({incident}:{incident:Incident}){
  </div>
  return <a href={incident.sourceLink} target="_blank" rel="noreferrer noopener" className="text-link">Illustrative source <ArrowUpRight size={14}/><span className="sr-only"> (fictional, not a live advisory)</span></a>
 }
-export function DemoNote(){const {state}=useApp();return <div className="demo-note"><Shield size={15} aria-hidden="true"/>{accounts?'Signed in':state?.backend?(state.backend.monitoring?.engine.startsWith('live/')?'Public catalog · local account · ':'Local backend demo · ')+state.backend.user:state?.demo?'Offline demo · all incidents fictional':'Offline mode · no backend connected'}</div>}
-export function CheckButton({domain,full=false}:{domain?:string,full?:boolean}){const {run,busy,offline,state}=useApp();return <button className="btn primary" disabled={busy||offline||(!full&&!domain)} onClick={()=>run(()=>state?.backend?siteWatch.requestCheck(domain):siteWatch.runCheck(domain),state?.backend?'Check requested. Recent source data may be reused.':state?.demo?'Mock check completed.':'No backend connected.')}><Clock3 size={16} className={busy?'spin':''}/>{busy?'Checking…':state?.backend?(full?'Check now':'Check site'):full?'Check all sites':'Check now'}</button>}
+export function DemoNote(){const {state}=useApp();return <div className="demo-note"><Shield size={15} aria-hidden="true"/>{publicDemo?'Public demo · fictional replay':accounts?'Signed in':state?.backend?(state.backend.monitoring?.engine.startsWith('live/')?'Public catalog · local account · ':'Local backend demo · ')+state.backend.user:state?.demo?'Offline demo · all incidents fictional':'Offline mode · no backend connected'}</div>}
+export function CheckButton({domain,full=false}:{domain?:string,full?:boolean}){const {run,busy,offline,state}=useApp();return <button className="btn primary" disabled={busy||offline||(!full&&!domain)} onClick={()=>run(()=>state?.backend?siteWatch.requestCheck(domain):siteWatch.runCheck(domain),state?.backend?'Check requested. Recent source data may be reused.':publicDemo?'Fictional incident replay completed.':state?.demo?'Mock check completed.':'No backend connected.')}><Clock3 size={16} className={busy?'spin':''}/>{busy?'Checking…':publicDemo?(full?'Replay sample check':'Replay check'):state?.backend?(full?'Check now':'Check site'):full?'Check all sites':'Check now'}</button>}
