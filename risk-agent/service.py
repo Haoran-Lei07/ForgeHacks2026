@@ -13,6 +13,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from jsonschema.exceptions import ValidationError
 from bridge import inputs, assess
+from shared.notice_guard import engine_version
 from ai.notice_review import trusted_notice
 from urllib.error import URLError
 from urllib.parse import urlsplit
@@ -21,10 +22,8 @@ from ai.model import ProviderError, count_requests, verified_models
 ACCOUNTS = os.getenv("RISK_MODE") == "accounts"
 PUBLIC = ACCOUNTS or os.getenv("RISK_MODE") == "public"
 LIVE = os.getenv("RISK_MODE", "demo") in ("live", "public", "accounts")
-POLICY = os.getenv("RISK_POLICY", "v10")
-if POLICY not in ("v9", "v10"):
-    raise ValueError("Choose RISK_POLICY v9 or v10")
-ENGINE_VERSION = "claims-v10" if POLICY == "v10" else "partial-v1"
+POLICY = os.getenv("RISK_POLICY", "v12")
+ENGINE_VERSION = engine_version(POLICY)
 MODE = "accounts" if ACCOUNTS else "public" if PUBLIC else ("live" if LIVE else "demo")
 DB = Path(__file__).with_name(f"agent-{MODE}-{ENGINE_VERSION}.sqlite")
 AUTH = 'Bearer ' + os.getenv('C_TOKEN','' if LIVE else 'demo-c')
@@ -186,6 +185,8 @@ async def receive(request: Request, authorization: str = Header(''), idempotency
         inputs(job)
     except (ValueError, ValidationError, RecursionError):
         raise HTTPException(422) from None
+    if LIVE and POLICY == "v12" and job["schema_version"] != "2.0":
+        raise HTTPException(422)
     if not allowed(job,LIVE):
         raise HTTPException(403)
     key = job['job_id']

@@ -7,6 +7,7 @@ import httpx
 from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 
+from shared.notice_guard import engine_version, unsafe
 from .auth import service_secret
 from .contracts import Failure, Job, JobV2, Report, ReportV2, parse_report
 from .db import LOCAL, MODE, db, health
@@ -14,10 +15,8 @@ from .monitoring import confirm_matches, queue_candidates
 
 
 def engine():
-    policy = os.getenv("RISK_POLICY", "v10")
-    if policy not in ("v9", "v10"):
-        raise ValueError("Choose RISK_POLICY v9 or v10")
-    version = "claims-v10" if policy == "v10" else "partial-v1"
+    policy = os.getenv("RISK_POLICY", "v12")
+    version = engine_version(policy)
     if MODE in ("production", "public", "accounts"):
         return f"live/gpt-5.4-mini/{version}"
     mode = os.getenv("FORGE_ENGINE", "mock" if MODE == "test" else "demo")
@@ -245,6 +244,9 @@ def receive(report: Report):
             or not job["revision"] == job["match_revision"] == report.revision
         ):
             return refuse(409, "obsolete")
+        if (job["engine"].endswith("/claims-v12") and report.status in ("verified", "partial")
+                and (not isinstance(report, ReportV2) or unsafe(job["payload_json"]) or unsafe(data))):
+            return refuse(422, "unsafe_instruction")
         allowed = {e["id"] for e in job["payload_json"]["evidence"]}
         if any(
             str(i) not in allowed for claim in report.claims for i in claim.evidence_ids

@@ -88,7 +88,7 @@ def main():
         output, reason = assess(job)
         report = ReportV2.model_validate(output)
         if (
-            (not models and reason != "scope_excluded")
+            (not models and reason not in ("scope_excluded", "context_review", "unsafe_instruction"))
             or str(report.job_id) != job["job_id"]
             or report.revision != job["incident"]["revision"]
         ):

@@ -1,5 +1,9 @@
-"""V10 independent inventory and evidence review of the full notice."""
+"""Independent inventory and evidence review of the full notice."""
 import json
+from functools import partial
+
+from shared.notice_guard import unsafe
+from .notice_safety import ATTRIBUTION, BASIS, SAFETY, UnsafeNotice, event_supported
 from dataclasses import asdict, dataclass, replace
 
 from jsonschema import Draft202012Validator
@@ -46,8 +50,10 @@ CONTEXT = obj(decision=choices(["reviewable", "wrong_product", "retracted", "no_
 LINK = obj(ids=array(INT), proof=REFERENCE)
 
 
-def vote_schema(clarify):
-    return obj(id=INT, verdict=choices(DECISIONS + (["clarify"] if clarify else [])),
+def vote_schema(clarify, v12=False):
+    extra = {"basis": choices(["direct", "advice", "uncertain", "other_population",
+                               "denied", "unrelated"])} if v12 else {}
+    return obj(**extra, id=INT, verdict=choices(DECISIONS + (["clarify"] if clarify else [])),
                references=array(REFERENCE),
                reason=choices(["explicit", "scope", "form", "timing", "misuse", "attribution",
                                "contradiction", "metadata_only", "denial", "ambiguous", "advice"]),
@@ -108,14 +114,19 @@ class Candidate:
     mention: str
 
 
-def request(name, prompt, payload, schema, previous):
+def request(name, prompt, payload, schema, previous, *, v12=False):
+    if v12:
+        prompt = SAFETY + prompt
+        schema = obj(safety=choices(["safe", "unsafe", "uncertain"]), **schema["properties"])
     tool = function(name, "Return structured evidence decisions.", schema, True)
     history = [{"role": "system", "content": prompt},
                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}]
     call = model.choose_action("openai", history, [tool], len(previous))
     actual, args = decode_tool_call(call, previous)
+    if v12 and (args.get("safety") != "safe" or unsafe(args)):
+        raise UnsafeNotice()
     if actual != name or not Draft202012Validator(schema).is_valid(args):
-        raise ValueError("Invalid V10 tool response")
+        raise ValueError("Invalid claim review response")
     return args
 
 
@@ -170,15 +181,22 @@ def reference(ref, passages):
     return p
 
 
-def index_votes(rows, expected):
+def index_votes(rows, expected, *, v12=False):
     found = {v["id"]: v for v in rows}
     if (any(type(v["id"]) is not int for v in rows)
-            or len(found) != len(rows) or set(found) != set(expected)):
-        raise ValueError("Missing, repeated or unexpected verification ID")
+            or len(found) != len(rows) or not set(found) <= set(expected)):
+        raise ValueError("Repeated or unexpected verification ID")
+    # An omitted local decision is never positive and cannot erase its peers.
+    for i in set(expected) - set(found):
+        if not v12:
+            raise ValueError("Missing verification ID")
+        found[i] = dict(id=i, verdict="uncertain", basis="uncertain", references=[],
+                        reason="ambiguous", priority="none", actions=[])
     return found
 
 
-def verify(job, diagnostics):
+def verify(job, diagnostics, *, v12=False):
+    ask = partial(request, v12=v12)
     passages = {(i, p.number): p for i, e in enumerate(job["evidence"], 1)
                 for p in index_text(e["excerpt"])}
     classes = job["incident"]["data_classes"]
@@ -188,13 +206,16 @@ def verify(job, diagnostics):
             "passages": [{"source": i, "passage": n, "text": p.quote,
                           "origin": job["evidence"][i-1]["source"]} for (i, n), p in passages.items()]}
     previous = set()
-    first = request("inventory_risks", INVENTORY, data, obj(candidates=array(CANDIDATE)), previous)
+    first = ask("inventory_risks", INVENTORY, data, obj(candidates=array(CANDIDATE)), previous)
     frozen = inventory(first["candidates"], classes, passages)
-    schema = obj(context=CONTEXT, votes=array(vote_schema(True)), missed=array(CANDIDATE), links=array(LINK))
+    schema = obj(context=CONTEXT, votes=array(vote_schema(True, v12)), missed=array(CANDIDATE), links=array(LINK))
     candidates = dict(enumerate(frozen, 1))
-    review = request("verify_risks", VERIFY,
-                     dict(data, candidates={k: asdict(v) for k, v in candidates.items()}), schema, previous)
-    votes = index_votes(review["votes"], candidates)
+    prompt = VERIFY
+    if v12:
+        prompt = VERIFY.replace(" with empty context evidence", "") + ATTRIBUTION + BASIS
+    review = ask("verify_risks", prompt,
+                 dict(data, candidates={k: asdict(v) for k, v in candidates.items()}), schema, previous)
+    votes = index_votes(review["votes"], candidates, v12=v12)
     diagnostics["initial_count"] = len(candidates)
     context = review["context"]
     diagnostics["context"] = context["decision"]
@@ -203,6 +224,12 @@ def verify(job, diagnostics):
         if not proof:
             raise ValueError("Uncited event veto")
         diagnostics["veto_positions"] = [[r["source"], r["passage"]] for r in proof]
+        return None
+
+    if v12 and not any(
+            r["source"] == 1 and (p := reference(r, passages)) and event_supported(p.quote)
+            for r in context["evidence"]):
+        diagnostics["context"] = "no_attributable_event"
         return None
 
     # Supplemental leads can only add to the frozen set. No rejected vote is reopened.
@@ -216,8 +243,8 @@ def verify(job, diagnostics):
             retry.append(len(candidates))
     if retry:
         diagnostics["follow_up"] = sorted(retry)
-        follow = request("resolve_risks", CLARIFY,
-                         dict(data, candidates={i: asdict(candidates[i]) for i in retry}),
-                         obj(votes=array(vote_schema(False))), previous)
-        votes.update(index_votes(follow["votes"], retry))
+        follow = ask("resolve_risks", CLARIFY + (BASIS if v12 else ""),
+                     dict(data, candidates={i: asdict(candidates[i]) for i in retry}),
+                     obj(votes=array(vote_schema(False, v12))), previous)
+        votes.update(index_votes(follow["votes"], retry, v12=v12))
     return candidates, votes, review["links"], passages

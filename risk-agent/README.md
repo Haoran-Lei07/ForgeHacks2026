@@ -1,3 +1,11 @@
+# SiteWatch V12 · Verified findings
+
+V12 is the default for the worker, backend and launcher. Run them from the same checkout, including `shared/notice_guard.py`. Remove older `RISK_POLICY` overrides or set `RISK_POLICY=v12` on both services. The new `claims-v12` receipt cache isolates older assessments. Starting a live worker can requeue eligible jobs and incur provider costs. Older explicit policies retain their historical behavior.
+
+Detected malicious or deceptive instructions reject the whole notice. Every model stage must independently return a safe decision. Screening can miss novel language or flag innocent text. A reviewable incident with at least one directly supported risk can publish regardless of the number of unresolved findings. Mixed and organization-only notices use the detailed inbox (`GET /v1/alerts?detailed=true`). Uncited passages are blanked in partial responses while retaining Unicode offsets. Source sentences can contain contextual qualifications. Personal exposure remains unknown.
+
+Run `python -m unittest discover -q` from this directory for offline tests. Use `python benchmark_v8.py --v12 --template` for new observations. Scripted responses check publication logic and do not measure live accuracy.
+
 # SiteWatch V10 · AI verification of individual risks
 
 See [V10 policy, offline replay, scoring and rollout](V10.md). The V10 worker uses a new receipt cache. Review billing and rollout notes before switching a live installation.

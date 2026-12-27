@@ -9,6 +9,7 @@ import re
 
 import httpx
 
+from shared.notice_guard import unsafe
 from . import terra
 from .db import LOCAL, SOURCE, db
 
@@ -55,7 +56,7 @@ def assess(evidence, candidates, model, accepted_quotes=None):
     # Structured confirmation is exclusively performed by SQL.
     candidates = candidates[:5]
     reasons = {p["id"]: "ambiguous_product" for p in candidates}
-    if not model or not candidates:
+    if not model or not candidates or unsafe((evidence, candidates)):
         return reasons
     try:
         answer = model({"evidence": evidence, "candidates": candidates})

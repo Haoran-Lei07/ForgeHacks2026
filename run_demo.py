@@ -98,7 +98,7 @@ def main():
         from account_setup import build
 
         project = build(common)
-    common["RISK_POLICY"] = os.getenv("RISK_POLICY", "v10")
+    common["RISK_POLICY"] = os.getenv("RISK_POLICY", "v12")
     token = secrets.token_urlsafe(36)
     common.update(C_TOKEN=token, PYTHONUTF8="1", PYTHONUNBUFFERED="1")
     be = dict(

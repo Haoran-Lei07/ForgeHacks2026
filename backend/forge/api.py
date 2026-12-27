@@ -360,6 +360,19 @@ def inbox(
                 {k: v for k,v in e.items() if k not in ("original_length", "origin_id")}
                 for e in row["sources"]
             ]
+            if row["report"]["status"] == "partial" and row["engine"].endswith("/claims-v12"):
+                # Only publish the cited passages, retaining code-point offsets.
+                refs = row["report"]["citations"]
+                row["incident"]["data_classes"] = list(dict.fromkeys(
+                    ref["field"].replace("_", " ") for ref in refs))
+                for source in row["sources"]:
+                    text = source["excerpt"]
+                    visible = [" "] * len(text)
+                    for ref in refs:
+                        if ref["source_id"] == source["id"]:
+                            start, end = ref["start"], ref["end"]
+                            visible[start:end] = text[start:end]
+                    source["excerpt"] = "".join(visible)
             if not detailed and row["report"]["schema_version"] == "2.0":
                 row["report"] = {k:v for k,v in row["report"].items() if k in Report.model_fields}
                 row["report"]["schema_version"] = "1.0"

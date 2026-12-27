@@ -1,5 +1,6 @@
 """Subscription-scoped activity. Old evidence and feedback remain visible as history only."""
 
+from shared.notice_guard import unsafe
 from .advisories import summary
 from .jobs import engine
 from .monitoring import model_mode
@@ -52,6 +53,8 @@ def snapshot(c, uid):
     ).fetchall()
     counts = {k: rows[0][k] if rows else 0 for k in ("pending", "failed", "held")}
     for row in rows:
+        if row["state"] == "rejected" or unsafe((row["title"], row["quote"])):
+            row.update(title="Service notice blocked", quote=None, bulletin_id=None)
         for k in counts:
             del row[k]
     return dict(
